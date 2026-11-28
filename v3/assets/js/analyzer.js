@@ -159,7 +159,7 @@
   ];
   /* Page audit (CRO core spec): category, device, traffic source, who buys. Nothing else is asked. */
   if (CFG.audit) QS = [
-    { id: "category", title: "What do you sell?", sub: "It picks the checks for your category.", cols: 3, opts: CATS.map(function (c) { return [c, c]; }) },
+    { id: "category", title: "What do you sell?", sub: "It picks the checks for your category.", cols: 3, opts: CATS.map(function (c) { return [c, c]; }).concat([["Other", "Others: fintech, healthtech, agencies, services"]]) },
     { id: "device", title: "Where do most shoppers buy?", sub: "We read the page phone first unless you say otherwise.", cols: 2, opts: [["Phone", "Phone"], ["Desktop", "Desktop"], ["Both", "Both"], ["Not sure", "Not sure"]] },
     { id: "trafficA", title: "Where do most visitors come from?", sub: "Visitors from paid ads need more convincing, so their doubts rank higher.", cols: 2, opts: [["paid", "Mostly paid ads"], ["search", "Mostly search"], ["social", "Mostly social or influencer"], ["email", "Mostly email or WhatsApp"], ["direct", "Mostly direct"], ["unsure", "Not sure"]] },
     { id: "buyers", title: "Who mainly buys this?", sub: "Pick up to two, or Not sure. Their doubts decide which changes come first.", cols: 1, multi: 2, opts: [] }
@@ -348,7 +348,7 @@
       trafficA: skip || !QA.trafficA || QA.trafficA === "unsure" ? "" : QA.trafficA,
       personas: skip ? [] : (QA.buyers || []).slice(0, 2)
     };
-    if (S.inputs.category === "Other") S.inputs.category = "";
+    if (S.inputs.category === "Other" && !CFG.audit) S.inputs.category = "";
     runScan();
   }
   if (stageEl) {

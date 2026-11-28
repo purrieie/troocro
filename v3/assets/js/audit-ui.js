@@ -236,7 +236,8 @@
     var first = an.querySelector(".rx-note"); if (first) { show(first.getAttribute("data-au-img")); sel(first.getAttribute("data-au-m")); }
   }
   function failed(reason) {
-    return '<div class="rx-wrap"><section class="rx-sec"><span class="rx-eyebrow">Page audit</span><h1 class="rx-fail">We couldn\'t finish this audit</h1><p class="rx-t">' + esc(reason || "The page could not be read or graded right now.") + ' No partial result is shown.' + (/bot check|status 4|blocked|could not be read|did not load|not reached/i.test(reason || "") ? " If the store blocks automated readers, use <b>Read it from your own browser</b> on the start page: it reads the page the way you see it." : " Try again in a few minutes.") + '</p><div class="rx-next"><button type="button" class="rx-btn ghost" data-au-again>Try another page</button></div></section></div>';
+    var own = /bot check|status 4|blocked|could not be read|did not load|not reached|own browser/i.test(reason || "");
+    return '<div class="rx-wrap"><section class="rx-sec"><span class="rx-eyebrow">Page audit</span><h1 class="rx-fail">We couldn\'t finish this audit</h1><p class="rx-t">' + esc(String(reason || "The page could not be read or graded right now.").replace(/\s*Use "Read it from your own browser"[^.]*\./i, "")) + ' No partial result is shown.' + (own ? " You can still audit it from your own browser: it reads the page the way you see it, one click from a bookmark." : " Try again in a few minutes.") + '</p><div class="rx-next">' + (own ? '<a class="rx-btn primary" href="analyze.html?from=audit#own-browser">Read it from your own browser</a>' : "") + '<button type="button" class="rx-btn ghost" data-au-again>Try another page</button></div></section></div>';
   }
   win.TrooAudit = { render: render, wire: wire, failed: failed };
 })(window);

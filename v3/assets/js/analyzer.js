@@ -177,7 +177,7 @@
     S.auditPersonasCat = cat; S.auditPersonas = null; QA.buyers = [];
     v3call("/audit_personas", { url: S.url, category: cat }, 20000).then(function (d) {
       if (S.auditPersonasCat !== cat) return;
-      S.auditPersonas = (d && d.personas) || []; S.auditPersonasAI = !!(d && d.source === "ai");
+      S.auditPersonas = (d && d.personas) || []; S.auditPersonasAI = !!(d && d.source === "ai"); S.auditPersonasLater = !!(d && d.source === "later");
       var q = QS[qi]; if (q && q.multi && doc.body.getAttribute("data-an-view") === "questions") renderQ(qi, 0);
     });
   }
@@ -245,7 +245,8 @@
       var L = S.auditPersonas, sel = QA.buyers || [];
       if (!L) h += '<div class="qz-det">' + ICON_SPARK + "<span>Loading the buyer types for this category…</span></div>";
       if (L && S.auditPersonasAI) h += '<div class="qz-det"><span>✨ Our buyer lists don’t cover this product yet, so AI suggested these buyer types from your page.</span></div>';
-      var mo = (L || []).map(function (p) { return [p.id, (S.auditPersonasAI ? "✨ " : "") + p.label, p.worry]; }).concat([["unsure", "Not sure", ""]]);
+      if (L && !L.length && S.auditPersonasLater) h += '<div class="qz-det"><span>✨ AI picks the buyer types for this page once it has been fully read.</span></div>';
+      var mo = (L || []).map(function (p) { return [p.id, (S.auditPersonasAI ? "✨ " : "") + p.label, p.worry]; }).concat([["unsure", L && !L.length && S.auditPersonasLater ? "✨ Let AI pick them from the page" : "Not sure", ""]]);
       h += '<div class="qz-opts c1" role="group" aria-labelledby="qz-title">' + mo.map(function (o, k) {
         var on = o[0] === "unsure" ? (!sel.length && !!QA.buyersTouched) : sel.indexOf(o[0]) >= 0;
         return '<button type="button" class="qz-opt' + (on ? " on" : "") + '" role="checkbox" aria-checked="' + on + '" data-v="' + esc(o[0]) + '"><kbd>' + String.fromCharCode(65 + k) + "</kbd><span>" + esc(o[1]) + (o[2] ? '<small style="display:block;opacity:.7;font-size:12.5px;margin-top:3px">' + esc(o[2]) + "</small>" : "") + '</span><i class="tick">' + ICON_CHECK + "</i></button>";
@@ -3504,6 +3505,7 @@
 
   /* ---------------- boot ---------------- */
   if (win.location.hash === "#troo-capture") { receiveCapture(); return; }
+  if (win.location.hash === "#own-browser") { var capD = $("[data-an-capture]"); if (capD) { capD.open = true; setTimeout(function () { capD.scrollIntoView({ block: "center" }); }, 60); } }
   var qs = new URLSearchParams(win.location.search);
   var shared = (qs.get("r") || "").replace(/[^a-z0-9]/gi, "");
   var preUrl = qs.get("url") || "";

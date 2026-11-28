@@ -177,7 +177,7 @@
     S.auditPersonasCat = cat; S.auditPersonas = null; QA.buyers = [];
     v3call("/audit_personas", { url: S.url, category: cat }, 20000).then(function (d) {
       if (S.auditPersonasCat !== cat) return;
-      S.auditPersonas = (d && d.personas) || [];
+      S.auditPersonas = (d && d.personas) || []; S.auditPersonasAI = !!(d && d.source === "ai");
       var q = QS[qi]; if (q && q.multi && doc.body.getAttribute("data-an-view") === "questions") renderQ(qi, 0);
     });
   }
@@ -244,7 +244,8 @@
     if (q.multi) {
       var L = S.auditPersonas, sel = QA.buyers || [];
       if (!L) h += '<div class="qz-det">' + ICON_SPARK + "<span>Loading the buyer types for this category…</span></div>";
-      var mo = (L || []).map(function (p) { return [p.id, p.label, p.worry]; }).concat([["unsure", "Not sure", ""]]);
+      if (L && S.auditPersonasAI) h += '<div class="qz-det"><span>✨ Our buyer lists don’t cover this product yet, so AI suggested these buyer types from your page.</span></div>';
+      var mo = (L || []).map(function (p) { return [p.id, (S.auditPersonasAI ? "✨ " : "") + p.label, p.worry]; }).concat([["unsure", "Not sure", ""]]);
       h += '<div class="qz-opts c1" role="group" aria-labelledby="qz-title">' + mo.map(function (o, k) {
         var on = o[0] === "unsure" ? (!sel.length && !!QA.buyersTouched) : sel.indexOf(o[0]) >= 0;
         return '<button type="button" class="qz-opt' + (on ? " on" : "") + '" role="checkbox" aria-checked="' + on + '" data-v="' + esc(o[0]) + '"><kbd>' + String.fromCharCode(65 + k) + "</kbd><span>" + esc(o[1]) + (o[2] ? '<small style="display:block;opacity:.7;font-size:12.5px;margin-top:3px">' + esc(o[2]) + "</small>" : "") + '</span><i class="tick">' + ICON_CHECK + "</i></button>";

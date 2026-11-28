@@ -513,3 +513,6 @@ body.an-app a, body.an-app button, body.an-app [role="tab"] { -webkit-tap-highli
 .rx-aiwhy { color: #F5CD7A !important; }
 .rx-misfit { opacity: .78; }
 .rx-pill.p-ok { color: #86EFAC; background: #0F2017; border-color: #1E3A28; }
+.rx-aibuy { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #1E1E23; padding-top: 10px; margin-top: 4px; }
+.rx-aibuy .rx-aitag { margin-left: 0; align-self: flex-start; }
+.rx-aibuy b { color: #F4F4F5; font-weight: 500; }

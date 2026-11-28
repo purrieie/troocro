@@ -128,11 +128,12 @@
     S.scanP = api("/scan", { url: u }, { timeout: 45000 }).then(function (r) { S.detected = r; onDetected(r); return r; });
     S.scanP.catch(function (e) { if (!CFG.audit && doc.body.getAttribute("data-an-view") === "questions") showError(e); }); /* audit mode reads the page in a browser: a failed quick fetch is not fatal */
     /* v3: the quiz's category comes from the v3 reader, not the old keyword guess */
-    S.v3cat = null; S.v3checks = null; S.v3price = null;
+    S.v3cat = null; S.v3checks = null; S.v3price = null; S.siteKind = false;
     S.auditReadP = CFG.audit ? auditRead(u) : null; /* full read starts now; the quiz only needs the quick category */
     if (CFG.v3) (CFG.audit ? v3call("/audit_peek", { url: u }, 30000) : v3call("/scan", { url: u, suggest: false }, 60000)).then(function (d) {
       if (!d || S.url !== u) return;
       S.v3cat = CATS.indexOf(d.category) >= 0 ? d.category : null; S.v3checks = d.checklist || null;
+      if (d.product && d.product.site) S.siteKind = true; /* a business page (fintech, agency, service), not a store */
       if (!S.v3price && d.product && +d.product.price > 0) S.v3price = { v: +d.product.price, cur: d.product.currency || "INR" };
       lateCategory();
     });
@@ -1137,7 +1138,9 @@
     setTimeout(function () { b.remove(); }, 2200);
   }
   /* A region under inspection: a soft frame with a scan line running down it, and the latest check written on its tag. */
-  var RNAME = { nav: "Header", title: "Product name", img: "Photos", price: "Price", reviews: "Reviews", details: "Options", cta: "Add to cart", trust: "Trust badges", content: "Details and FAQ", footer: "Footer" };
+  var RNAME_PDP = { nav: "Header", title: "Product name", img: "Photos", price: "Price", reviews: "Reviews", details: "Options", cta: "Add to cart", trust: "Trust badges", content: "Details and FAQ", footer: "Footer" };
+  var RNAME_SITE = { nav: "Header", title: "Headline", img: "Images", price: "Pricing", reviews: "Testimonials", details: "Sections", cta: "Main button", trust: "Trust signals", content: "Details and FAQ", footer: "Footer" };
+  var RNAME = new Proxy({}, { get: function (o, k) { return (S.siteKind ? RNAME_SITE : RNAME_PDP)[k]; } });
   function focusOn(region, color, title, sub) {
     var r = regionRect(region), fx = $("[data-ag-fx]"); if (!r) return null;
     clearBoxes();
@@ -1289,6 +1292,7 @@
     var tries = 0;
     function go() {
       return v3call("/audit_read", { url: u }, 140000).then(function (d) {
+        if (d && d.page_kind) S.siteKind = d.page_kind === "site";
         if (d && d.pending) {
           if (++tries < 4) { if (S.running && tries === 1) addFeed("act", "Still reading the page in a real browser", "The first read of a page can take up to 3 minutes", "", "reader"); return go(); }
           S.v3Err = d.reason || "The page took too long to read."; return null;
@@ -1461,7 +1465,7 @@
   function auditOnlyScan(rd) {
     var pr = rd.product || {};
     return { url: rd.url, lite: null, conversion: {}, stack: { tools: [] }, checks: [], library: { signals: {}, barriers: {}, rootCauses: {} },
-      page: { url: rd.url, title: pr.title || "", category: rd.category || "", pageType: "PDP", platform: "", currency: pr.currency || "INR", aov: +pr.price || 0, prices: pr.price ? 1 : 0, description: String(pr.description || "").slice(0, 400), primaryCta: "" } };
+      page: { url: rd.url, title: pr.title || "", category: rd.category || "", pageType: rd.page_kind === "site" ? "LP" : "PDP", lead: rd.page_kind === "site", platform: "", currency: pr.currency || "INR", aov: +pr.price || 0, prices: pr.price ? 1 : 0, description: String(pr.description || "").slice(0, 400), primaryCta: "" } };
   }
   /* a store that turns readers away (403, bot check) is not a wrong address: say so, and offer the bookmark */
   function blockedError(e, rd) {
@@ -1600,9 +1604,10 @@
     curAgent = "conv";
     addStackChecks(r); lib = r.library;
     var croEarly = await Promise.race([S.croP, sleep(7000).then(function () { return null; })]);
+    if (S.siteKind) { r.page = r.page || {}; if (r.page.pageType === "PDP" || !r.page.pageType) r.page.pageType = "LP"; if (!r.page.lead) { r.page.lead = true; addFeed("info", "This is a business site, not a store", "Judging it on sign-ups, trust and clarity instead of add-to-cart", "", "conv"); } }
     if (croEarly && croEarly.f) {
       r.page = r.page || {};
-      if (isLeadPage(croEarly.f, r.page)) { r.page.lead = true; addFeed("info", "This is a sign-up site, not a store", "Judging it on sign-ups, trust and clarity instead of add-to-cart", "", "conv"); }
+      if (!r.page.lead && isLeadPage(croEarly.f, r.page)) { r.page.lead = true; addFeed("info", "This is a sign-up site, not a store", "Judging it on sign-ups, trust and clarity instead of add-to-cart", "", "conv"); }
       var nRc = mergeRendered(r, croEarly.f);
       lib = r.library;
       if (nRc) addFeed("act", "Measured the page on a phone", plural(nRc, "extra check") + " from the rendered page, mapped to buyer barriers", "", "conv");

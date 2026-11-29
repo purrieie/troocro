@@ -1341,6 +1341,13 @@
       return Promise.all([v3call("/audit_grade", { url: url, category: cat }, 175000), v3call("/audit_customer", { url: url, category: cat }, 150000), v3call("/audit_speed", { url: url }, 150000)]).then(function (x) {
         if (!x[0] || !x[1]) return { failed: S.v3Err || "Grading did not finish." };
         if (S.running) addFeed("act", "Checked the page for " + cat, plural(x[0].counts.pass + x[0].counts.fail, "check") + " judged from what the page shows", "", "barrier");
+        /* the site's own quick check got nothing (a store that blocks automated visits, read from the shopper's browser):
+           the live findings and counters show the audit's own results instead */
+        if (S.running && !feedC.fail && !feedC.pass && x[0].counts) {
+          tally.fix = x[0].counts.fail || 0; tally.pass = x[0].counts.pass || 0; updTally();
+          (x[0].passes || []).forEach(function (c) { addFeed("pass", c.name, c.seen, "", "conv"); });
+          (x[0].fails || []).slice().reverse().forEach(function (c) { addFeed("fail", c.name, c.seen, "", "barrier"); });
+        }
         if (S.running) addFeed("act", "Second read on the biggest problems", "Each one is re-checked on desktop and in the store data before it is listed", "", "plan");
         return v3call("/audit_report", { url: url, category: cat, device: I.device, traffic: I.trafficA, personas: I.personas }, 175000).then(function (d) { return d && d.report ? d.report : { failed: S.v3Err || "The report did not finish." }; });
       });
@@ -1756,7 +1763,7 @@
     if (croM && croM.regions && croM.pageH) { S.report.regions = croM.regions; S.report.pageH = croM.pageH; }
     if (cro && cro.kind === "blend" && sideM && sideM.f) addSideFindings(S.report, sideM, cro.side.type);
     if (cro) { S.report.cro = { score: cro.score, up: cro.up, down: cro.down, f: cro.f, v: 4, n: cro.n, kind: cro.kind, labels: cro.labels, page: cro.page, side: cro.side }; addFeed("act", "Benchmarked the page", (lead ? "Visitor experience " : "Shopper experience ") + cro.score + "/100 against " + cro.n + " " + (lead ? "fintech, healthtech and service sites" : "sites") + " we measured the same way", "", "plan"); }
-    else addFeed("info", "Limited score", "We couldn't measure the page on a phone, so the score uses its code only", "", "plan");
+    else if (!CFG.audit) addFeed("info", "Limited score", "We couldn't measure the page on a phone, so the score uses its code only", "", "plan"); /* the page audit has no score */
     if (CFG.audit) {
       setAgent("plan", null, "Checking the biggest problems a second time");
       var A = await Promise.race([Promise.resolve(S.auditP), sleep(480000).then(function () { return { failed: "That took too long." }; })]);

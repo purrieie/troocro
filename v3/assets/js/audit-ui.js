@@ -24,10 +24,13 @@
     var cro = n.miss ? ["bad", n.miss + " doubt" + (n.miss > 1 ? "s" : "")] : n.part ? ["mid", n.part + " in part"] : ["ok", "All answered"];
     var des = u.average == null ? ["none", "Not scored"] : [tone(u.label), u.average.toFixed(1) + " / 5"];
     var spd = s.score == null ? ["none", "Not measured"] : [s.score >= 90 ? "ok" : s.score >= 50 ? "mid" : "bad", s.score + " / 100"];
-    return '<div class="rx-tabs" role="tablist" aria-label="Audit sections">' + tab("cro", "CRO", cro[0], cro[1]) + tab("design", "Design", des[0], des[1]) + tab("speed", "Speed", spd[0], spd[1]) + "</div>";
+    return '<div class="rx-tabrow"><div class="rx-tabs" role="tablist" aria-label="Audit sections">' + tab("cro", "CRO", cro[0], cro[1]) + tab("design", "Design", des[0], des[1]) + tab("speed", "Speed", spd[0], spd[1]) + "</div>" +
+      '<nav class="rx-jump" data-au-jump aria-label="Jump to">' + [["rx-fix", "Fix first"], ["rx-doubts", "Buyer doubts"], ["rx-findings", "All findings"], ["rx-coverage", "Coverage"]].map(function (j) { return '<button type="button" data-au-to="' + j[0] + '">' + j[1] + "</button>"; }).join("") + "</nav></div>";
   }
 
-  /* ---------------- CRO tab ---------------- */
+  /* ---------------- CRO tab (layout from "CRO tab v2", 30 Nov) ----------------
+     Summary cards, Fix first (3, then more), Buyer doubts (not answered / in part), All findings (one list with
+     P0 / P1 / P2 / AI filters and a category filter; a row opens to its evidence), Coverage (every check, by result). */
   function croPanel(c, R) {
     var n = counts(c), miss = c.missing || [], part = c.partial || [], B = R.buyers || {}, p0 = (B.personas || [])[0];
     var st = n.miss ? ["bad", "Likely losing buyers"] : n.part ? ["mid", "Some doubts open"] : ["ok", "Doubts answered"];
@@ -39,67 +42,77 @@
       (p0 ? '<h3 class="rx-h20">' + esc(p0.label) + '</h3><p class="rx-t">' + esc(p0.worry) + "</p>" : '<p class="rx-t">No buyer type for this category.</p>') +
       ((B.personas || []).length > 1 ? '<p class="rx-m">Also: ' + B.personas.slice(1).map(function (q) { return esc(q.label); }).join(", ") + "</p>" : "") +
       (R.buyers_ai && !R.buyers_ai.fits ? '<div class="rx-aibuy"><em class="rx-aitag bad">AI: these buyers don’t fit this product</em>' + (R.buyers_ai.reason ? '<p class="rx-m rx-aiwhy">' + esc(R.buyers_ai.reason) + "</p>" : "") + ((R.buyers_ai.suggested || []).length ? '<p class="rx-m">Likely buyers: ' + R.buyers_ai.suggested.map(function (q) { return "<b>" + esc(q.label) + "</b> (" + esc(q.worry) + ")"; }).join("; ") + "</p>" : "") + "</div>" : "") + "</article></div>";
-    if (miss.length || part.length) x += '<section class="rx-sec">' + head("Open buyer doubts", "Questions a shopper is likely asking that the page doesn’t settle yet.") + '<div class="rx-grid g340">' + doubtCol("Not answered on the page", "bad", "Not answered", miss) + doubtCol("Answered only in part", "mid", "In part", part) + "</div></section>";
     var first = (p0 && p0.label.toLowerCase()) || "a first-time shopper";
-    x += '<section class="rx-sec">' + head("What to change first", "Ranked by how much each one likely blocks a sale for " + esc(first) + ".") + changes(R.changes || []) + "</section>";
-    x += findingsSec(R.findings || []) + aiSec(R.ai_checks || [], R.ai_layer) + checksSec(R.checks, (R.findings || []).length);
+    x += '<section class="rx-sec" id="rx-fix">' + head("Fix first", "Ranked by how much each one likely blocks a sale for " + esc(first) + ".") + changes(R.changes || []) + "</section>";
+    if (miss.length || part.length) x += doubtsSec(miss, part);
     if (B.worries && B.worries.length) x += '<section class="rx-sec">' + head("What reviewers ask about") + '<article class="rx-card rx-list">' + B.worries.slice(0, 6).map(function (w) { return '<div class="rx-li"><i class="b-mid"></i><div><b>' + esc(w.worry) + "</b><span>" + w.mentions + " review" + (w.mentions > 1 ? "s" : "") + "</span></div></div>"; }).join("") + "</article></section>";
+    x += findingsSec(R.findings || [], R.ai_checks || [], R.ai_layer);
+    x += coverageSec(R.checks, (R.findings || []).length);
     return x;
   }
-  /* Every failed check, grouped by root cause, P0 first, so the team sees all the scan saw and picks (Neeraj, 29 Nov:
-     "give all, P0 P1 P2, across all root causes") */
-  var IMP = { High: ["bad", 0, "P0"], Medium: ["mid", 1, "P1"], Lower: ["none", 2, "P2"] }, CHK = { confirmed: "Double-checked", unconfirmed: "Not double-checked", disagreed: "Second check disagreed", single: "" };
-  function findingsSec(F) {
-    if (!F.length) return "";
-    var groups = {}; F.forEach(function (f, i) { f._i = i; (groups[f.cause] = groups[f.cause] || []).push(f); });
-    var order = Object.keys(groups).sort(function (a, b) { return groups[b].length - groups[a].length; });
-    var n = function (imp) { return F.filter(function (f) { return f.impact === imp; }).length; };
-    return '<section class="rx-sec">' + head("Everything we found", F.length + " checks this page fails: " + n("High") + " P0 (high impact), " + n("Medium") + " P1 (medium), " + n("Lower") + " P2 (lower). Grouped by what is behind them.") +
-      '<div class="rx-fgroups">' + order.map(function (c, gi) {
-        var L = groups[c].slice().sort(function (a, b) { return IMP[a.impact][1] - IMP[b.impact][1]; });
-        var cnt = ["High", "Medium", "Lower"].map(function (k) { var m = L.filter(function (f) { return f.impact === k; }).length; return m ? IMP[k][2] + " " + m : ""; }).filter(Boolean).join(" · ");
-        return '<details class="rx-card rx-fg"' + (gi === 0 ? " open" : "") + '><summary><b>' + esc(c) + '</b><span class="rx-k">' + L.length + " check" + (L.length > 1 ? "s" : "") + " · " + cnt + '</span><i class="rx-chev" aria-hidden="true"></i></summary>' +
-          L.map(function (f) {
-            var A = f.ai, mis = A && !A.fits, named = A && A.fits && A.title && A.title.toLowerCase() !== String(f.name).toLowerCase() ? A.title : f.name;
-            return '<div class="rx-frow' + (mis ? " rx-misfit" : "") + '" data-fi="' + f._i + '"><span class="rx-pill p-' + IMP[f.impact][0] + '">' + IMP[f.impact][2] + " · " + f.impact + '</span><div class="rx-fm"><b>' + esc(named) + (f.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : "") + (mis ? ' <em class="rx-aitag bad">AI: doesn’t fit this product</em>' : "") + "</b>" + (named !== f.name ? '<span class="rx-lib">Library check: ' + esc(f.name) + "</span>" : "") + (mis && A.reason ? '<span class="rx-m rx-aiwhy">' + esc(A.reason) + "</span>" : "") + (f.saw ? '<span class="rx-m">' + esc(f.saw) + "</span>" : "") +
-              ((f.doubts || []).length || CHK[f.checked] ? '<div class="rx-ftags">' + (f.doubts || []).map(function (d) { return "<span>" + esc(d) + "</span>"; }).join("") + (CHK[f.checked] ? '<span class="c-' + f.checked + '">' + CHK[f.checked] + "</span>" : "") + "</div>" : "") + "</div></div>";
-          }).join("") + "</details>";
-      }).join("") + "</div></section>";
+  var IMP = { High: ["bad", 0, "P0"], Medium: ["mid", 1, "P1"], Lower: ["none", 2, "P2"] };
+  var CHK = { confirmed: "Double-checked: a second, separate check agreed", unconfirmed: "The second check couldn’t confirm this", disagreed: "The second check disagreed", single: "Checked once" };
+  var SHOW = 7;
+  function doubtsSec(miss, part) {
+    var card = function (b, t) { return '<div class="rx-dq b-' + t + '"><b>' + esc(b.name) + "</b>" + (b.question ? "<span>" + esc(b.question) + "</span>" : "") + "</div>"; };
+    var k0 = miss.length ? "miss" : "part";
+    var seg = function (k, label, n) { return '<button type="button" class="rx-segb' + (k === k0 ? " on" : "") + '" data-au-dq="' + k + '" aria-pressed="' + (k === k0) + '">' + label + " <span>" + n + "</span></button>"; };
+    return '<section class="rx-sec" id="rx-doubts">' + head("Buyer doubts", "Questions a shopper is likely asking that the page doesn’t settle yet.") +
+      '<div class="rx-card rx-dqbox"><div class="rx-seg" role="group" aria-label="Which doubts to show">' + (miss.length ? seg("miss", "Not answered", miss.length) : "") + (part.length ? seg("part", "Answered in part", part.length) : "") + "</div>" +
+      '<div class="rx-dgrid" data-au-dqp="miss"' + (k0 === "miss" ? "" : " hidden") + ">" + miss.map(function (b) { return card(b, "bad"); }).join("") + "</div>" +
+      '<div class="rx-dgrid" data-au-dqp="part"' + (k0 === "part" ? "" : " hidden") + ">" + part.map(function (b) { return card(b, "mid"); }).join("") + "</div></div></section>";
   }
-  /* 10-15 checks written by AI for this exact product (29 Nov): failed ones first, then could not tell, then passed */
-  function aiSec(L, meta) {
-    if (!L.length) return meta && meta.ok === false && meta.reason !== "off" ? '<section class="rx-sec">' + head("Checks for this product (AI)", "The AI checks could not be written for this run.") + "</section>" : "";
-    var idx = L.map(function (c, i) { c._i = i; return c; }), F = idx.filter(function (c) { return c.verdict === "fail"; }).sort(function (a, b) { return IMP[a.impact][1] - IMP[b.impact][1]; }), O = idx.filter(function (c) { return c.verdict !== "fail"; });
-    var row = function (c) {
-      var lab = c.verdict === "fail" ? '<span class="rx-pill p-' + IMP[c.impact][0] + '">' + IMP[c.impact][2] + " · " + c.impact + "</span>" : '<span class="rx-pill p-' + (c.verdict === "pass" ? "ok" : "none") + '">' + (c.verdict === "pass" ? "Passed" : "Can’t tell") + "</span>";
-      return '<div class="rx-frow" data-ai="' + c._i + '">' + lab + '<div class="rx-fm"><b>' + esc(c.name) + ' <em class="rx-aitag">✨ AI</em></b>' + (c.quote ? '<span class="rx-m">“' + esc(c.quote) + "”</span>" : c.saw ? '<span class="rx-m">' + esc(c.saw) + "</span>" : "") + (c.note ? '<span class="rx-m">' + esc(c.note) + "</span>" : "") +
-        '<div class="rx-ftags">' + (c.doubt ? "<span>" + esc(c.doubt) + "</span>" : "") + (c.cause ? "<span>" + esc(c.cause) + "</span>" : "") + "</div></div></div>";
-    };
-    return '<section class="rx-sec">' + head("✨ Checks for this product (AI)", L.length + " checks written for this exact product by AI, from its page: " + F.length + " failed, " + O.filter(function (c) { return c.verdict === "pass"; }).length + " passed, " + O.filter(function (c) { return c.verdict === "cannot_tell"; }).length + " couldn’t tell. They are new and not in our library yet.") +
-      '<div class="rx-fgroups">' + (F.length ? '<details class="rx-card rx-fg rx-aig" open><summary><b>Failed</b><span class="rx-k">' + F.length + ' check' + (F.length > 1 ? "s" : "") + '</span><i class="rx-chev" aria-hidden="true"></i></summary>' + F.map(row).join("") + "</details>" : "") +
-      (O.length ? '<details class="rx-card rx-fg rx-aig"><summary><b>Passed or couldn’t tell</b><span class="rx-k">' + O.length + ' check' + (O.length > 1 ? "s" : "") + '</span><i class="rx-chev" aria-hidden="true"></i></summary>' + O.map(row).join("") + "</details>" : "") + "</div></section>";
+  /* Every failed check (Neeraj, 29 Nov: "give all, P0 P1 P2, across all root causes") plus the AI checks, in one list */
+  function findingsSec(F, AI, meta) {
+    if (!F.length && !AI.length) return "";
+    var rows = [];
+    F.forEach(function (f, i) {
+      var A = f.ai, mis = A && !A.fits, named = A && A.fits && A.title && A.title.toLowerCase() !== String(f.name).toLowerCase() ? A.title : f.name, I = IMP[f.impact] || IMP.Lower;
+      rows.push({ attr: 'data-fi="' + i + '"', lv: I[2], tone: I[0], ord: I[1], cause: f.cause || "Other", ai: false, ok: f.checked === "confirmed", mis: mis,
+        title: named + (f.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : ""),
+        body: (f.saw ? '<p class="rx-t">' + esc(f.saw) + "</p>" : "") + (named !== f.name ? '<p class="rx-lib">Library check: ' + esc(f.name) + "</p>" : "") + (mis ? '<p class="rx-m rx-aiwhy"><em class="rx-aitag bad">AI: doesn’t fit this product</em> ' + esc(A.reason || "") + "</p>" : "") +
+          '<div class="rx-ftags">' + (f.doubts || []).map(function (d) { return "<span>" + esc(d) + "</span>"; }).join("") + (CHK[f.checked] ? '<span class="c-' + f.checked + '">' + CHK[f.checked] + "</span>" : "") + "</div>" });
+    });
+    AI.forEach(function (c, i) {
+      var fail = c.verdict === "fail", I = fail ? IMP[c.impact] || IMP.Lower : null;
+      rows.push({ attr: 'data-ai="' + i + '"', lv: fail ? I[2] : c.verdict === "pass" ? "Pass" : "—", tone: fail ? I[0] : c.verdict === "pass" ? "ok" : "none", ord: fail ? I[1] : 3, cause: c.cause || "Other", ai: true, ok: false, mis: false,
+        title: esc(c.name) + ' <em class="rx-aitag">✨ AI</em>' + (fail ? "" : ' <span class="rx-m">' + (c.verdict === "pass" ? "Passed" : "Can’t tell") + "</span>"),
+        body: (c.quote ? '<p class="rx-t">“' + esc(c.quote) + "”</p>" : c.saw ? '<p class="rx-t">' + esc(c.saw) + "</p>" : "") + (c.check ? '<p class="rx-lib">Check: ' + esc(c.check) + "</p>" : "") + (c.note ? '<p class="rx-m">' + esc(c.note) + "</p>" : "") +
+          '<div class="rx-ftags">' + (c.doubt ? "<span>" + esc(c.doubt) + "</span>" : "") + "<span>Written by AI for this product, not in our library yet</span></div>" });
+    });
+    rows.sort(function (a, b) { return a.ord - b.ord; });
+    var n = function (lv) { return rows.filter(function (r) { return r.lv === lv; }).length; }, nAI = AI.length, def = n("P0") ? "P0" : n("P1") ? "P1" : "all";
+    var cats = []; rows.forEach(function (r) { if (cats.indexOf(r.cause) < 0) cats.push(r.cause); });
+    var pillB = function (k, label, m) { return m ? '<button type="button" class="rx-fp' + (k === def ? " on" : "") + '" data-au-ff="' + k + '" aria-pressed="' + (k === def) + '">' + label + " <span>" + m + "</span></button>" : ""; };
+    var aiFail = AI.filter(function (c) { return c.verdict === "fail"; }).length;
+    return '<section class="rx-sec" id="rx-findings">' + head("All findings", F.length + " library checks this page fails" + (aiFail ? ", plus " + aiFail + " new check" + (aiFail > 1 ? "s" : "") + " written by AI for this product" : "") + ". Click a row for the evidence.") +
+      '<div class="rx-card rx-fbox" data-au-fl data-def="' + def + '"><div class="rx-fbar"><div class="rx-fps" role="group" aria-label="Filter by priority">' + pillB("P0", "P0 high", n("P0")) + pillB("P1", "P1 medium", n("P1")) + pillB("P2", "P2 lower", n("P2")) + pillB("ai", "AI checks", nAI) + pillB("all", "All", rows.length) + "</div>" +
+      '<label class="rx-fcat"><span>Category</span><select data-au-fcat><option value="">All ' + cats.length + " categories</option>" + cats.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + "</option>"; }).join("") + "</select></label></div>" +
+      '<div class="rx-flist">' + rows.map(function (r) {
+        return '<div class="rx-frow rx-fl' + (r.mis ? " rx-misfit" : "") + '" ' + r.attr + ' data-lv="' + r.lv + '" data-src="' + (r.ai ? "ai" : "lib") + '" data-cause="' + esc(r.cause) + '"><button type="button" class="rx-fh" aria-expanded="false"><span class="rx-flv c-' + r.tone + '"><i></i>' + esc(r.lv) + (/^P\d$/.test(r.lv) ? " " + ["High", "Medium", "Lower"][+r.lv[1]] : "") + '</span><span class="rx-ft">' + r.title + (r.ok ? ' <span class="rx-okm" title="Double-checked: a second, separate check agreed">✓</span>' : "") + '</span><span class="rx-fc">' + esc(r.cause) + '</span><i class="rx-chev" aria-hidden="true"></i></button><div class="rx-fb" hidden>' + r.body + "</div></div>";
+      }).join("") + '</div><div class="rx-ffoot"><span class="rx-m" data-au-fcount></span><button type="button" class="rx-btn ghost sm" data-au-fall>Show all</button></div></div></section>';
   }
-  /* Every other check (100% visibility): could not tell, passed, does not apply, each with its reason */
-  function checksSec(C, nFail) {
-    if (!C) return "";
-    var G = [["cannot_tell", "Couldn’t check from the page", "The page didn’t show enough to decide, for example things seen only after tapping into checkout."], ["pass", "Passed", "What we saw on the page."], ["not_applicable", "Doesn’t apply to this product", "Why each one was ruled out."]];
-    var tot = nFail + G.reduce(function (a, g) { return a + (C[g[0]] || []).length; }, 0);
-    return '<section class="rx-sec">' + head("Everything else we checked", tot + " checks in all: " + nFail + " failed (above), " + (C.cannot_tell || []).length + " couldn’t be checked, " + (C.pass || []).length + " passed, " + (C.not_applicable || []).length + " don’t apply. Speed checks are in the Speed tab.") +
-      '<div class="rx-fgroups">' + G.map(function (g) {
+  /* Every other check (100% visibility): a bar and four tiles; a tile opens its full list with the reasons */
+  function coverageSec(C, nFail) {
+    C = C || {};
+    var G = [["fail", "Failed", "listed above", "bad"], ["pass", "Passed", "What we saw on the page", "ok"], ["cannot_tell", "Couldn’t check from the page", "The page didn’t show enough to decide, for example things seen only after tapping into checkout", "mid"], ["not_applicable", "Don’t apply to this product", "Why each one was ruled out", "off"]];
+    var num = function (k) { return k === "fail" ? nFail : (C[k] || []).length; }, tot = G.reduce(function (a, g) { return a + num(g[0]); }, 0);
+    if (!tot) return "";
+    return '<section class="rx-sec" id="rx-coverage">' + head("Coverage", "Everything we checked on this page. Speed checks live in the Speed tab.") +
+      '<div class="rx-card rx-cov"><div class="rx-num">' + count(tot) + '<span>checks run</span></div><div class="rx-stack" aria-hidden="true">' + G.map(function (g) { return '<i class="gx b-' + g[3] + '" style="flex:' + num(g[0]) + '"></i>'; }).join("") + "</div>" +
+      '<div class="rx-ctiles">' + G.map(function (g) { return '<button type="button" class="rx-ct" data-au-cov="' + g[0] + '" aria-expanded="false"><b class="c-' + g[3] + '">' + num(g[0]) + "</b><span>" + g[1] + (g[0] === "fail" ? " (listed above)" : "") + "</span></button>"; }).join("") + "</div>" +
+      G.slice(1).map(function (g) {
         var L = C[g[0]] || []; if (!L.length) return "";
-        return '<details class="rx-card rx-fg rx-oth-' + g[0] + '"><summary><b>' + g[1] + '</b><span class="rx-k">' + L.length + " check" + (L.length > 1 ? "s" : "") + '</span><i class="rx-chev" aria-hidden="true"></i></summary><p class="rx-m rx-fgnote">' + g[2] + "</p>" +
-          L.map(function (c) { return '<div class="rx-frow rx-orow"><div class="rx-fm"><b>' + esc(c.name) + "</b>" + (c.why ? '<span class="rx-m">' + esc(c.why) + "</span>" : "") + '</div><span class="rx-ocause">' + esc(c.cause) + "</span></div>"; }).join("") + "</details>";
+        return '<div class="rx-clist" data-au-covl="' + g[0] + '" hidden><p class="rx-m rx-fgnote">' + g[1] + ": " + g[2] + ".</p>" + L.map(function (c) { return '<div class="rx-frow rx-orow"><div class="rx-fm"><b>' + esc(c.name) + "</b>" + (c.why ? '<span class="rx-m">' + esc(c.why) + "</span>" : "") + '</div><span class="rx-ocause">' + esc(c.cause) + "</span></div>"; }).join("") + "</div>";
       }).join("") + "</div></section>";
-  }
-  function doubtCol(title, t, p, list) {
-    return '<article class="rx-card rx-list"><div class="rx-ch rx-lh"><b>' + title + "</b>" + pill(t, p) + "</div>" + (list.length ? list.map(function (b) { return '<div class="rx-li"><i class="b-' + t + '"></i><div><b>' + esc(b.name) + "</b>" + (b.question ? "<span>" + esc(b.question) + "</span>" : "") + "</div></div>"; }).join("") : '<p class="rx-m">None.</p>') + "</article>";
   }
   function changes(list) {
     if (!list.length) return '<p class="rx-m">No change was confirmed by the second read, so none is listed.</p>';
+    var M = 3;
     return '<div class="rx-changes">' + list.map(function (c, i) {
-      return '<article class="rx-card rx-chg' + (i >= 5 ? " more" : "") + (c.ai && !c.ai.fits ? " rx-misfit" : "") + '" data-ci="' + i + '"' + (i >= 5 ? " hidden" : "") + '><span class="rx-n">' + (i + 1) + '</span><div class="rx-cm"><h3>' + esc(c.title) + (c.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : "") + (c.checked ? ' <em class="rx-dc">Double-checked</em>' : "") + (c.ai && !c.ai.fits ? ' <em class="rx-aitag bad">AI: doesn’t fit this product</em>' : "") + "</h3>" + (c.ai && !c.ai.fits && c.ai.reason ? '<p class="rx-m rx-aiwhy">' + esc(c.ai.reason) + "</p>" : "") + (c.ai && c.ai.fits && c.ai.title ? '<p class="rx-lib">For this product: <b>' + esc(c.ai.title) + "</b></p>" : "") + (c.change ? '<p class="rx-t">' + esc(c.change) + "</p>" : "") + (c.why ? '<p class="rx-m">' + esc(c.why) + "</p>" : "") + "</div>" +
+      return '<article class="rx-card rx-chg' + (i >= M ? " more" : "") + (c.ai && !c.ai.fits ? " rx-misfit" : "") + '" data-ci="' + i + '"' + (i >= M ? " hidden" : "") + '><span class="rx-n">' + (i + 1) + '</span><div class="rx-cm"><h3>' + esc(c.title) + (c.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : "") + (c.checked ? ' <em class="rx-dc" title="A second, separate check agreed">✓ Double-checked</em>' : "") + (c.ai && !c.ai.fits ? ' <em class="rx-aitag bad">AI: doesn’t fit this product</em>' : "") + "</h3>" + (c.ai && !c.ai.fits && c.ai.reason ? '<p class="rx-m rx-aiwhy">' + esc(c.ai.reason) + "</p>" : "") + (c.ai && c.ai.fits && c.ai.title ? '<p class="rx-lib">For this product: <b>' + esc(c.ai.title) + "</b></p>" : "") + (c.change ? '<p class="rx-t">' + esc(c.change) + "</p>" : "") + (c.why ? '<p class="rx-m">' + esc(c.why) + "</p>" : "") + "</div>" +
         (c.evidence ? '<div class="rx-ev"><span>On the page now</span><p>' + esc(c.evidence) + "</p></div>" : "") + "</article>";
-    }).join("") + "</div>" + (list.length > 5 ? '<button type="button" class="rx-btn ghost sm" data-au-more>Show ' + (list.length - 5) + " more</button>" : "");
+    }).join("") + "</div>" + (list.length > M ? '<button type="button" class="rx-btn ghost sm" data-au-more>Show ' + (list.length - M) + " more</button>" : "");
   }
 
   /* ---------------- Design tab ---------------- */
@@ -177,7 +190,7 @@
     var out = '<div class="rx-wrap">';
     out += '<header class="rx-hero"><div class="rx-id">' + (p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy">' : '<span class="rx-noimg">Photo</span>') + '<div class="rx-idt"><span class="rx-eyebrow">' + esc(h.label || "Page audit") + "</span><h1>" + esc(p.title) + '</h1><div class="rx-meta"><span>' + esc(p.brand) + "</span>" + (p.price ? sep + "<span>" + esc(money(p.price, p.currency)) + "</span>" : "") + sep + "<span>" + esc(p.category) + "</span>" + sep + '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">Open page</a></div></div></div>' +
       '<div class="rx-bar"><div class="rx-chips">' + chip("Goal", h.goal) + chip("Device", h.device) + chip("Visitors", h.traffic) + chip("Buyer types", String(h.buyers || "").replace(/^Buyer types: /, "").replace(/^assumed from category$/, "From category")) + chip("Sections", /opened every section/i.test(h.reader || "") ? "All opened" : h.reader) + "</div>" +
-      "<p>Three separate reads of one product page, one per tab. No combined score. Findings are likely, not confirmed. Ones marked Double-checked were confirmed by a second, separate check.</p></div></header>";
+      "<p>Three separate reads, no combined score. Findings are likely, not confirmed. <span class=\"rx-info\" tabindex=\"0\" title=\"One page, three reads: CRO, Design and Speed. Findings marked ✓ Double-checked were confirmed by a second, separate check that can verify that kind of finding.\">i</span></p></div></header>";
     out += tabs(P);
     out += '<section class="rx-panel" role="tabpanel" id="rx-p-cro" aria-labelledby="rx-t-cro" data-au-panel="cro">' + croPanel(P.customer || {}, R) + "</section>";
     out += '<section class="rx-panel" role="tabpanel" id="rx-p-design" aria-labelledby="rx-t-design" data-au-panel="design" hidden>' + designPanel(P.ui || {}, R.annotations) + "</section>";
@@ -206,14 +219,44 @@
       if (k < 1) win.requestAnimationFrame(step);
     })(t0);
   }
+  function wireCro(root) {
+    var $$ = function (sel, el) { return [].slice.call((el || root).querySelectorAll(sel)); };
+    $$("[data-au-to]").forEach(function (b) { b.addEventListener("click", function () { var t = root.querySelector("#" + b.getAttribute("data-au-to")); if (t) t.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" }); }); });
+    $$("[data-au-dq]").forEach(function (b) { b.addEventListener("click", function () { var k = b.getAttribute("data-au-dq"); $$("[data-au-dq]").forEach(function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); $$("[data-au-dqp]").forEach(function (p) { p.hidden = p.getAttribute("data-au-dqp") !== k; }); }); });
+    var box = root.querySelector("[data-au-fl]");
+    if (box) {
+      var st = { f: box.getAttribute("data-def"), cat: "", all: false }, rows = $$(".rx-fl", box), cnt = box.querySelector("[data-au-fcount]"), more = box.querySelector("[data-au-fall]");
+      var match = function (r) { var lv = r.getAttribute("data-lv"); return (st.f === "all" || (st.f === "ai" ? r.getAttribute("data-src") === "ai" : lv === st.f)) && (!st.cat || r.getAttribute("data-cause") === st.cat); };
+      var apply = function () {
+        var m = rows.filter(match), shown = st.all ? m.length : Math.min(SHOW, m.length);
+        rows.forEach(function (r) { r.hidden = true; }); m.forEach(function (r, i) { r.hidden = i >= shown; });
+        cnt.textContent = m.length ? "Showing " + shown + " of " + m.length : "Nothing here with this filter.";
+        more.hidden = shown >= m.length; more.textContent = "Show all " + m.length;
+      };
+      $$("[data-au-ff]", box).forEach(function (b) { b.addEventListener("click", function () { st.f = b.getAttribute("data-au-ff"); st.all = false; $$("[data-au-ff]", box).forEach(function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); apply(); }); });
+      var cs = box.querySelector("[data-au-fcat]"); if (cs) cs.addEventListener("change", function () { st.cat = cs.value; st.all = false; apply(); });
+      more.addEventListener("click", function () { st.all = true; apply(); });
+      box.addEventListener("click", function (e) { var h = e.target.closest(".rx-fh"); if (!h || !box.contains(h)) return; var b = h.nextElementSibling, open = b.hidden; b.hidden = !open; h.setAttribute("aria-expanded", open); });
+      apply();
+    }
+    $$("[data-au-cov]").forEach(function (b) { b.addEventListener("click", function () {
+      var k = b.getAttribute("data-au-cov");
+      if (k === "fail") { var bt = root.querySelector('[data-au-ff="all"]'); if (bt) bt.click(); var f = root.querySelector("#rx-findings"); if (f) f.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" }); return; }
+      var L = root.querySelector('[data-au-covl="' + k + '"]'); if (!L) return; var open = L.hidden;
+      $$("[data-au-covl]").forEach(function (x) { x.hidden = true; }); $$("[data-au-cov]").forEach(function (x) { x.setAttribute("aria-expanded", "false"); x.classList.remove("on"); });
+      L.hidden = !open; b.setAttribute("aria-expanded", open); b.classList.toggle("on", open);
+    }); });
+  }
   function wire(root, again) {
     var m = root.querySelector("[data-au-more]");
     if (m) m.addEventListener("click", function () { [].forEach.call(root.querySelectorAll(".rx-chg.more"), function (li) { li.hidden = false; }); m.remove(); });
     var a = root.querySelector("[data-au-again]"); if (a && again) a.addEventListener("click", again);
+    wireCro(root);
     var tabs = [].slice.call(root.querySelectorAll("[data-au-tab]"));
     function pick(id, focus) {
       tabs.forEach(function (t) { var on = t.getAttribute("data-au-tab") === id; t.classList.toggle("on", on); t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
       [].forEach.call(root.querySelectorAll("[data-au-panel]"), function (el) { var on = el.getAttribute("data-au-panel") === id; el.hidden = !on; if (on) countUp(el); });
+      var jp = root.querySelector("[data-au-jump]"); if (jp) jp.hidden = id !== "cro";
     }
     tabs.forEach(function (t, i) {
       t.addEventListener("click", function () { pick(t.getAttribute("data-au-tab")); });

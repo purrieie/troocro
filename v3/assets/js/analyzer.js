@@ -130,6 +130,9 @@
     /* v3: the quiz's category comes from the v3 reader, not the old keyword guess */
     S.v3cat = null; S.v3checks = null; S.v3price = null; S.siteKind = false;
     S.auditReadP = CFG.audit ? auditRead(u) : null; /* full read starts now; the quiz only needs the quick category */
+    /* PageSpeed needs only the link, not the quiz answers, and is often the slowest step (3 runs, up to ~80 s): start it
+       now too, while the shopper answers the quiz (Jaanya, 30 Nov). The audit reuses this answer. */
+    S.speedP = CFG.audit ? v3call("/audit_speed", { url: u }, 150000) : null;
     if (CFG.v3) (CFG.audit ? v3call("/audit_peek", { url: u }, 30000) : v3call("/scan", { url: u, suggest: false }, 60000)).then(function (d) {
       if (!d || S.url !== u) return;
       S.v3cat = CATS.indexOf(d.category) >= 0 ? d.category : null; S.v3checks = d.checklist || null;
@@ -1338,7 +1341,7 @@
       if (!rd) return { failed: S.v3Err || "The page could not be read." };
       var url = rd.url || S.url, cat = I.category || rd.category || "Other";
       if (S.running) addFeed("act", "Opened the page for the audit", rd.reader === "browser" ? "Every collapsed section opened" + (rd.postcode ? ", delivery checked for " + rd.postcode : "") : "Read the page as it loads", "", "barrier");
-      return Promise.all([v3call("/audit_grade", { url: url, category: cat }, 175000), v3call("/audit_customer", { url: url, category: cat }, 150000), v3call("/audit_speed", { url: url }, 150000)]).then(function (x) {
+      return Promise.all([v3call("/audit_grade", { url: url, category: cat }, 175000), v3call("/audit_customer", { url: url, category: cat }, 150000), (S.speedP ? S.speedP.then(function (d) { return d || v3call("/audit_speed", { url: url }, 150000); }) : v3call("/audit_speed", { url: url }, 150000))]).then(function (x) {
         if (!x[0] || !x[1]) return { failed: S.v3Err || "Grading did not finish." };
         if (S.running) addFeed("act", "Checked the page for " + cat, plural(x[0].counts.pass + x[0].counts.fail, "check") + " judged from what the page shows", "", "barrier");
         /* the site's own quick check got nothing (a store that blocks automated visits, read from the shopper's browser):

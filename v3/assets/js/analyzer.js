@@ -1355,7 +1355,58 @@
   }
   /* Page audit: read (started at the quiz) -> speed, signal grading and customer layer in parallel -> report
      (engine, second read, changes written for the buyer). No partial result: any failed step fails the audit. */
+  /* Background audits (v14.44): the server runs the audit as a job (read, checks, report, each step starting the next),
+     so the tab can close. This page only follows the job; its id goes in the link (?run=…), and opening that link later
+     shows the report. A backend without jobs falls back to running the steps from this tab (startAuditTab). */
+  function followJob(id, cb) {
+    var t0 = Date.now(), misses = 0, last = {};
+    return new Promise(function (res) {
+      (function poll() {
+        S.v3Err = "";
+        v3call("/audit_job", { job: id }, 20000).then(function (j) {
+          if (!j) {
+            if (/not found/i.test(S.v3Err || "") || ++misses > 20) return res({ failed: S.v3Err || "We lost track of this audit. Run the page again." });
+            return setTimeout(poll, 5000);
+          }
+          misses = 0;
+          try { if (cb) cb(j, last); } catch (e) { /* feed only */ }
+          last = j;
+          if (j.step === "done" && j.report) return res(j.report);
+          if (j.step === "failed") return res({ failed: j.reason || "The audit did not finish." });
+          if (Date.now() - t0 > 30 * 60000) return res({ failed: "That took too long." });
+          setTimeout(poll, 4000);
+        });
+      })();
+    });
+  }
+  function jobFeed(j, last) {
+    if (!S.running) return;
+    var cat = j.category || "your category";
+    if (j.read && !last.read) addFeed("act", "Opened the page for the audit", j.read.reader === "browser" ? "Every collapsed section opened" + (j.read.postcode ? ", delivery checked for " + j.read.postcode : "") : "Read the page as it loads", "", "barrier");
+    if (j.grade && !last.grade) {
+      var c = j.grade.counts || {};
+      addFeed("act", "Checked the page for " + cat, plural((c.pass || 0) + (c.fail || 0), "check") + " judged from what the page shows", "", "barrier");
+      /* the site's own quick check got nothing (a store that blocks automated visits): show the audit's own results */
+      if (!feedC.fail && !feedC.pass && j.grade.counts) {
+        tally.fix = c.fail || 0; tally.pass = c.pass || 0; updTally();
+        (j.grade.passes || []).forEach(function (x) { addFeed("pass", x.name, x.seen, "", "conv"); });
+        (j.grade.fails || []).slice().reverse().forEach(function (x) { addFeed("fail", x.name, x.seen, "", "barrier"); });
+      }
+    }
+    if (j.step === "report" && last.step !== "report") addFeed("act", "Second read on the biggest problems", "Each one is re-checked on desktop and in the store data before it is listed", "", "plan");
+  }
   function startAudit(r) {
+    var I = S.inputs || {};
+    if (CFG.bgRuns === false) return startAuditTab(r);
+    S.auditP = v3call("/audit_start", { url: S.url, category: I.category || undefined, device: I.device, traffic: I.trafficA, personas: I.personas, goal: I.goal }, 30000).then(function (st) {
+      if (!st || !st.job) return startAuditTab(r);
+      S.jobId = st.job; setQuery("run=" + encodeURIComponent(st.job));
+      if (S.running) addFeed("info", "Running on our server", "You can close this tab: this page's link opens the report when it is ready", "", "plan");
+      return followJob(st.job, jobFeed);
+    });
+    return S.auditP;
+  }
+  function startAuditTab(r) {
     var I = S.inputs || {};
     S.auditP = Promise.resolve(S.auditReadP || auditRead(S.url)).then(function (rd) {
       if (!rd) return { failed: S.v3Err || "The page could not be read." };
@@ -1375,6 +1426,7 @@
         return v3call("/audit_report", { url: url, category: cat, device: I.device, traffic: I.trafficA, personas: I.personas }, 175000).then(function (d) { return d && d.report ? d.report : { failed: S.v3Err || "The report did not finish." }; });
       });
     });
+    return S.auditP;
   }
   function growthAfterScan(r) {
     var gx = S.gx; if (!gx || !win.TrooGrowth) return;
@@ -1792,7 +1844,7 @@
     else if (!CFG.audit) addFeed("info", "Limited score", "We couldn't measure the page on a phone, so the score uses its code only", "", "plan"); /* the page audit has no score */
     if (CFG.audit) {
       setAgent("plan", null, "Checking the biggest problems a second time");
-      var A = await Promise.race([Promise.resolve(S.auditP), sleep(480000).then(function () { return { failed: "That took too long." }; })]);
+      var A = await Promise.race([Promise.resolve(S.auditP), sleep(S.jobId ? 31 * 60000 : 480000).then(function () { return { failed: "That took too long." }; })]);
       A = A || { failed: S.v3Err || "" }; S.report.audit = A;
       if (A.failed) addFeed("fail", "The audit didn't finish", A.failed, "", "barrier");
       else addFeed("pass", "Page audit ready", plural((A.changes || []).length, "change") + " to make, each checked twice", "", "plan");
@@ -3495,6 +3547,19 @@
     doc.body.appendChild(s);
   }
 
+  /* a background audit opened from its link (?run=…): follow it until the report is ready, then show it */
+  function openRun(id) {
+    show("scan");
+    buildStages();
+    $("[data-s-host]").textContent = "your page audit";
+    $("[data-s-status]").textContent = "Loading";
+    stage("open", "run", "Looking up this audit");
+    var LAB = { read: "Reading the page in a real browser", checks: "Checking the page", report: "Second read on the biggest problems" };
+    followJob(id, function (j) {
+      if (j.url && !S.host) { S.url = j.url; S.host = hostOf(j.url); $("[data-s-host]").textContent = S.host; }
+      if (LAB[j.step]) stage("open", "run", LAB[j.step] + ". This runs on our server, so you can close this tab and come back to this link.");
+    }).then(function (A) { openReport({ audit: A }, { mode: "live" }); });
+  }
   function loadShared(slug) {
     show("scan");
     buildStages();
@@ -3549,6 +3614,8 @@
   var preUrl = qs.get("url") || "";
   if (qs.get("sample") === "1") { openSample(); return; }
   if (shared) { loadShared(shared); return; }
+  var runQ = (qs.get("run") || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
+  if (runQ.length >= 6 && CFG.audit) { openRun(runQ); return; }
   if (preUrl) urlIn.value = preUrl.replace(/^https?:\/\//i, "");
   api("/health", null, { timeout: 6000 }).then(function () {
     S.offline = false;

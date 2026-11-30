@@ -298,6 +298,8 @@
     });
     /* a pattern starting "T:" is tested on the product title only (store menus name every product the store sells) */
     [s, more || ""].forEach(function (x, xi) { for (var i = 0; !found && x && i < V.v.length; i++) { var rx = V.v[i][1], t1 = rx.slice(0, 2) === "T:"; if (t1 && xi) continue; if (new RegExp(t1 ? rx.slice(2) : rx, "i").test(x)) { key = V.v[i][0]; found = true; } } });
+    /* v14.16: a shoe whose title has no shoe word ("Begin Walk Breeze For Men"): shoe words near the top plus UK/US/EU shoe sizes */
+    if (!found && key === "fashion" && more && Q13.lists.footwear && /\bshoes?\b|sneakers?|slip-?ons?|sandals?|loafers?|\bboots?\b|\bheels\b|\bslides\b|flip ?flops?|footwear/i.test(more.slice(0, 1500)) && /size\s*\(\s*(?:uk|us|eu)\s*\)|\b(?:uk|us|eu)\s?(?:[3-9]|1[0-3])(?:\.5)?\b/i.test(more.slice(0, 3000))) key = "footwear";
     var adds = (Q13.adds[key] || []).map(function (a) { return { n: a.n, rx: a.rx, qs: a.qs }; });
     var hit = adds.filter(function (a) { return new RegExp(a.rx, "i").test(s); });
     return { key: key, qs: lq(key), adds: hit.length ? hit : adds, rules: Q13.uRules.concat(Q13.rules[key] || []), learned: !!lr };
@@ -754,6 +756,7 @@
     var q9 = Q.B09, fa = tr.facts || {};
     if (f && f.delivery_near) set("delivery", "pass", "Delivery information sits next to the button.");
     else if (q9 && q9.g === "yes") set("delivery", "pass", (q9.ev[0] || "Delivery time is on the page."));
+    else if (ctx.mkt && ctx.mkt !== "IN" && fa.deliveryDays && +fa.deliveryDays[0] >= 7) set("delivery", "fail", "Shipping takes " + fa.deliveryDays[0] + "-" + fa.deliveryDays[1] + " days by the policy, and the page doesn't say so near the button. US shoppers expect 2-5 days.");
     else if ((q9 && q9.g === "partly") || fa.deliveryDays) set("delivery", "partly", q9 && q9.g === "partly" && q9.ev[0] ? q9.ev[0] : "Delivery time is only in the shipping policy.");
     else if (ctx.mkt && ctx.mkt !== "IN" && /free (?:standard |ground )?shipping|ships? (?:in|within) \d|arrives? (?:in|by)|delivery (?:in|within) \d|shipping (?:on|over|for) (?:orders?|all)/i.test(String(ctx.text.main || ""))) set("delivery", "pass", "Shipping is stated on the page (" + (String(ctx.text.main || "").match(/free (?:standard |ground )?shipping[^.]{0,40}|ships? (?:in|within) [^.]{0,30}|arrives? (?:in|by)[^.]{0,30}|delivery (?:in|within) [^.]{0,30}|shipping (?:on|over|for) [^.]{0,30}/i) || [""])[0].trim() + "). Outside India shoppers expect cost or a threshold here; the date comes at checkout.");
     else set("delivery", "fail", "We couldn't find a delivery time on the page.");
@@ -764,7 +767,15 @@
     var polTight = /(?:do not|don.t|cannot|can.t|will not) (?:accept|offer)?\s*(?:any )?(?:exchanges?|returns?)|(?:unused|unopened)[^.]{0,40}sealed|sealed condition|seals?,? labels? intact/i.exec(pol);
     var usGuar = ctx.mkt && ctx.mkt !== "IN" ? /free (?:&|and )?(?:easy )?returns|free returns|\d{2,3}[- ](?:day|night) (?:returns?|money[- ]back|guarantee|trial|free returns)|(?:satisfaction|happiness) guarantee|money[- ]back guarantee|love it or (?:return|send) it/i.exec(String(ctx.text.main || "")) : null;
     if (pageEasy && polTight) set("returns", "fail", "The page promises “" + pageEasy[0] + "” but the policy says “" + clip(pol.slice(Math.max(0, polTight.index - 40), polTight.index + 80).trim(), 130) + "”. A defect usually shows only after opening.");
-    else if (usGuar) set("returns", "pass", "The page promises \u201c" + usGuar[0] + "\u201d.");
+    else if (ctx.mkt && ctx.mkt !== "IN" && (function () {
+      /* v14.16: outside India, no refunds on THIS item fails. Exceptions in the policy ("items marked final sale", "monogrammed") don't */
+      var mq = String(ctx.text.main || "").slice(0, 2500).match(/[^.]{0,40}\b(?:final sale|non-?returnable)\b[^.]{0,40}/i);
+      if (mq && !/items? marked|monogram|certain|exclud|except/i.test(mq[0])) { ctx._noRef = mq[0].trim(); return true; }
+      var rq = (restr && restr.quote) || "";
+      if (/no refunds?|non-?refundable/i.test(rq) && !/[{}"\\]/.test(rq) && !/items? marked|monogram|certain|sale items|exclud|except/i.test(rq)) { ctx._noRef = rq; return true; }
+      return false;
+    })()) set("returns", "fail", "No refunds on this item: \u201c" + clip(ctx._noRef, 110) + "\u201d. Outside India, shoppers expect a refund window.");
+    else if (usGuar && !(ctx.mkt !== "IN" && /\b(?:final sale|non-?returnable)\b/i.test((String(ctx.text.main || "").slice(0, 2500).match(/[^.]{0,40}\b(?:final sale|non-?returnable)\b[^.]{0,40}/i) || [""])[0].replace(/.*(?:items? marked|monogram|certain|exclud|except).*/i, "")))) set("returns", "pass", "The page promises \u201c" + usGuar[0] + "\u201d.");
     else if (restr && FREE_REPL.test(restr.quote || "") && !fa.noReturns) set("returns", "pass", "Free replacement, no return fee: \u201c" + clip(restr.quote, 110) + "\u201d");
     else if (stated && !restr) set("returns", "pass", cl.returnDays ? "The page states " + cl.returnDays.days + "-day returns." : "Returns are stated on the page.");
     else if (stated || restr || (q8 && q8.g === "partly") || (fa.returnDays || []).length) set("returns", "partly", restr ? "Returns are limited: “" + clip((restr.quote || ""), 110) + "”" : "Returns are mentioned but not stated plainly near the button.");
@@ -798,6 +809,8 @@
     if (!cnt) { var mr = t.match(/\b([\d,]{2,7})\s*(?:\+\s*)?(?:verified )?(?:reviews|ratings)\b/i); if (mr) cnt = +mr[1].replace(/,/g, ""); }
     if (!cnt) { var h1 = (ctx.text.h1 || "").slice(0, 30), i0 = h1 ? main.indexOf(h1) : -1, mp = (i0 >= 0 ? main.slice(i0, i0 + 600) : main.slice(0, 1500)).match(/\((\d{2,6})\)/); if (mp) cnt = +mp[1]; }
     if (!cnt && sh && sh.reviews && sh.reviews.read >= 5) cnt = sh.reviews.read;
+    /* v14.16: a few reviews are visible but the total count didn't reach our reader: leave reviews out instead of scoring them 0 */
+    if (!cnt && sh && sh.reviews && sh.reviews.read >= 1) return { score: null, noLoad: ["the review count"], items: [{ k: "volume", unk: true, label: "Review count: couldn't read" }] };
     if (!rating && lvr && lvr.rating) rating = lvr.rating;
     if (!rating) { var rr = t.match(/\b([1-5]\.\d)\s*(?:\/\s*5|★|stars?)?\s*[|(·]?\s*[\d,]{1,7}\s*(?:verified )?(?:reviews|ratings)\b/i) || String(ctx.text.hid || "").match(/\brating: ([1-5]\.\d)\b/i); if (rr) rating = +rr[1]; }
     var known = sh && sh.brand_known, tier = sh && sh.price_tier, carry = known === "household" || (known === "well-known" && (tier === "premium" || tier === "luxury"));
@@ -822,7 +835,7 @@
   /* Proof on the page: what a careful shopper can check besides reviews (tests, certificates, awards, other platforms;
      specs and materials; results with numbers). Brand equity counts as proof for household names and well-known premium brands. */
   var FREE_REPL = /replace(?:ment)?[^.]{0,90}(?:free of charge|no (?:return |extra )?(?:fee|charge|cost)|at no (?:extra )?cost|\bfree\b)|free (?:of charge )?replacement/i;
-  var NOCERT = { furniture: 1, decor: 1, fashion: 1, fashionjewel: 1, bags: 1 };
+  var NOCERT = { furniture: 1, decor: 1, fashion: 1, fashionjewel: 1, bags: 1, footwear: 1 };
   var CRAFT_RX = /\d+[- ](?:year|month)s? warranty|warranty|hand[- ]?(?:made|woven|crafted|knotted|carved|tufted|block[- ]printed|embroidered)|artisans?|kiln[- ]dried|solid (?:wood|sheesham|teak|mango)|customer photos|experience (?:centre|center|store)|our stores?|showroom|since (?:19|20)\d\d|\d+\+? years? of (?:craft|experience)|anti[- ]tarnish warranty|stain[- ]resistant|termite[- ](?:proof|resistant)/gi;
   var PROOF_FIX = { furniture: "Show what proves the build: close-ups of the wood and joints, the warranty in years, room photos from buyers, and your stores or press.", decor: "Show what proves the quality: close-ups of the finish, the maker or craft behind it, buyer photos at home and any press.", fashion: "Show what proves the quality: fabric close-ups, fit notes from reviews, buyer photos and ratings from Myntra or Ajio.", fashionjewel: "Show what proves the quality: plating details, an anti-tarnish warranty, buyer photos after weeks of wear." };
   var PROOF_RX = /clinical(?:ly)?|\b(?:scientific|independent|published|research)\s+stud(?:y|ies)\b|\bstud(?:y|ies)\s+(?:show|shows|showed|found|proves?|confirm(?:s|ed)?)\b|volunteers|participants|dermatologist[- ](?:tested|approved)|lab[- ]tested|third[- ]party|certified|certificate|hallmark|\bbis\b|\bigi\b|\bgia\b|\bisi\b|fssai|\biso\b|\bgmp\b|ayush|patent|award|as seen (?:in|on)|featured in|bee \d|\d[- ]star (?:rated|energy)|organic certified|india organic|usda|great taste|peta|vegan society|oeko|gots/gi;
@@ -850,7 +863,7 @@
     var resOk = /\d{2,3}\s?% (?:of )?(?:users|people|participants|women|men|customers|volunteers|testers|subjects)|\d{2,3}\s?% (?:agreed|saw|noticed|said|reported|felt|experienced)|tested on \d+|\d+ (?:volunteers|participants|subjects)|\bday 0\b|(?:week|day|month)s? \d+\b[^.]{0,40}(?:result|visible|reduc|improv)/i.test(t);
     var baOnly = !resOk && /before\s*(?:&|and|\/)\s*after/i.test(t);
     add("results", resOk || baOnly, resOk ? 20 : 8, resOk ? "Product results with numbers" : baOnly ? "Before and after, without numbers" : "Product results with numbers");
-    if (!resOk && !baOnly && /(?:trusted by|loved by|over|more than)?\s*\d[\d.,]*\s*(?:lakh|l\+|k\+|mn|million|crore)\+?\s*(?:happy |satisfied )?(?:customers|users|buyers)/i.test(t)) add("crowd", true, 6, "A store-wide customer count");
+    if (!resOk && !baOnly && /(?:trusted by|loved by|over|more than)?\s*(?:\d[\d.,]*\s*(?:lakh|l\+|k\+|mn|million|crore)|\d{1,3}(?:,\d{3}){2,}|\d{6,})\+?\s*(?:happy |satisfied )?(?:customers|users|buyers|bars|bottles|units|orders|sold|ordered|jars|boxes|packs)/i.test(t)) add("crowd", true, 6, "A store-wide customer count");
     var raw = pts * 100 / 60;
     var price = (sh && sh.stock && sh.stock.price) || (tr.product && tr.product.price) || P.aov || 0;
     var minBuy = 0; (t.match(/(?:min(?:imum)?\.? (?:purchase|order)|orders? (?:above|over|worth)|purchase of)\s*(?:of\s*)?(?:rs\.?|₹|inr)?\s?([\d,]{3,6})/gi) || []).forEach(function (m) { var v = +(m.match(/([\d,]{3,6})\s*$/) || [0, "0"])[1].replace(/,/g, ""); if (v > minBuy) minBuy = v; });

@@ -1265,13 +1265,13 @@ details[open] > summary .chev::before { transform: rotate(-135deg); top: 7px; }
 .wb-score .wb-k .up { white-space: nowrap; }
 
 /* ---------- report unlock form (same form as troopod.io/trooperformance) ---------- */
-.ul { position: relative; padding: 0; overflow: hidden; min-height: 760px; border-color: rgba(166,142,250,.35); }
-.ul-tease { padding: 22px; filter: blur(6px); opacity: .55; pointer-events: none; user-select: none; -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); }
+.ul { position: relative; padding: 24px 16px; overflow: hidden; border-color: rgba(166,142,250,.35); }
+.ul-tease { position: absolute; inset: 0; padding: 22px; filter: blur(6px); opacity: .55; pointer-events: none; user-select: none; -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); }
 .ul-tease h3 { margin: 0 0 12px; font-size: 18px; font-weight: 500; }
 .ul-tease ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .ul-tease li { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.02); }
 .ul-no { font-family: var(--f-mono); font-size: 12px; color: #A68EFA; }
-.ul-form { position: absolute; z-index: 2; left: 50%; top: 24px; transform: translateX(-50%); width: min(520px, calc(100% - 32px)); box-sizing: border-box; border-radius: 22px; border: 1px solid rgba(166,142,250,.45); background: linear-gradient(180deg, rgba(36,27,69,.97), rgba(14,14,18,.98)); box-shadow: 0 40px 120px -40px rgba(139,107,247,.8), inset 0 1px 0 rgba(255,255,255,.08); padding: 26px; display: flex; flex-direction: column; gap: 14px; color: #F4F3F8; }
+.ul-form { position: relative; z-index: 2; margin: 0 auto; width: min(520px, 100%); box-sizing: border-box; border-radius: 22px; border: 1px solid rgba(166,142,250,.45); background: linear-gradient(180deg, rgba(36,27,69,.97), rgba(14,14,18,.98)); box-shadow: 0 40px 120px -40px rgba(139,107,247,.8), inset 0 1px 0 rgba(255,255,255,.08); padding: 26px; display: flex; flex-direction: column; gap: 14px; color: #F4F3F8; }
 .ul-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: #CBBEFD; background: rgba(139,107,247,.18); border: 1px solid rgba(166,142,250,.4); }
 .ul-form h3 { margin: 0; font-size: clamp(22px, 2.4vw, 28px); font-weight: 400; letter-spacing: -.02em; line-height: 1.2; }
 .ul-form > p { margin: 0; font-size: 15px; line-height: 1.55; color: #CFCCD9; }
@@ -1290,4 +1290,15 @@ details[open] > summary .chev::before { transform: rotate(-135deg); top: 7px; }
 .ul-hp { position: absolute !important; left: -9999px !important; width: 1px !important; height: 1px !important; opacity: 0; }
 .ul-btn { width: 100%; height: 50px; font-size: 16px; justify-content: center; }
 .ul-note { font-size: 12.5px; color: #A09DAD; text-align: center; }
-@media (max-width: 640px) { .ul { min-height: 820px; } .ul-form { padding: 22px 18px; top: 16px; } .ul-phone { grid-template-columns: 104px minmax(0,1fr); } }
+@media (max-width: 640px) { .ul { padding: 12px; } .ul-form { padding: 22px 18px; } .ul-phone { grid-template-columns: 104px minmax(0,1fr); } }
+
+/* v14.17: report top bar never overlaps (long URLs truncate, chips wrap below on narrow screens) */
+.wb-id > div { min-width: 0; flex: 1 1 auto; }
+.wb-chips { min-width: 0; max-width: 100%; }
+.wb-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 900px) { .wb-chips { flex: 1 1 100%; } .wb-acts { flex: 1 1 100%; } }
+@media (max-width: 640px) {
+  .wb-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .wb-acts .wb-btn { width: 100%; justify-content: center; text-align: center; }
+  .wb-acts .wb-btn.cta { grid-column: 1 / -1; order: -1; }
+}

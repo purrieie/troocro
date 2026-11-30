@@ -1307,7 +1307,9 @@
       return v3call("/audit_read", { url: u }, 140000).then(function (d) {
         if (d && d.page_kind) S.siteKind = d.page_kind === "site";
         if (d && d.pending) {
-          if (++tries < 4) { if (S.running && tries === 1) addFeed("act", "Still reading the page in a real browser", "The first read of a page can take up to 3 minutes", "", "reader"); return go(); }
+          /* 8 tries: the backend now answers "still reading" every ~60 s (free Supabase stops long requests), and a heavy
+             page can take a full read plus a lighter retry before it is read (30 Nov). */
+          if (++tries < 8) { if (S.running && tries === 1) addFeed("act", "Still reading the page in a real browser", "The first read of a page can take up to 3 minutes", "", "reader"); return go(); }
           S.v3Err = d.reason || "The page took too long to read."; return null;
         }
         return d;

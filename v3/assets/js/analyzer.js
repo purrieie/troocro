@@ -1245,6 +1245,16 @@
     });
     return Promise.race([p, skipP]);
   }
+  /* The audit's PageSpeed answer ({score, metrics, runs}) in the shape the scan screen uses; "Use an estimate" still works. */
+  function fromAuditSpeed(p) {
+    var skipP = new Promise(function (res) { S.psiSkip = function () { res(null); }; });
+    S.psiErr = "";
+    var m = Promise.resolve(p).then(function (d) {
+      if (!d || !d.ok || d.score == null) { S.psiErr = (d && d.reason) || "Google PageSpeed didn't answer in time"; return null; }
+      return { scores: { performance: d.score }, metrics: Object.assign({}, d.metrics || {}), runs: d.runs || 1, findings: [], from: "audit" };
+    }).catch(function () { return null; });
+    return Promise.race([m, skipP]);
+  }
   /* TrooGrowth reads (troogrowth edge function): site crawl, trust check, product questions, category leaders */
   function gapi(path, body, timeout, base) {
     var G = String(base || CFG.growth || "").replace(/\/+$/, "");
@@ -1515,7 +1525,10 @@
     S.viewReady = new Promise(function (res) { S._viewRes = res; });
     S.croP = S.viewP.then(function (v) { return v && v.html ? measureCro(v.html) : null; });
     S.sideTxt = ""; S.sideMain = "";
-    S.psiP = runPsi(S.url);
+    /* Page audit: the audit already measures PageSpeed (3 runs, started when the link was entered), so the scan's Speed
+       agent shows that answer instead of running a second PageSpeed check from the browser, which held the report back
+       about a minute after the audit had finished (Giva, 30 Nov). */
+    S.psiP = CFG.audit && S.speedP ? fromAuditSpeed(S.speedP) : runPsi(S.url);
     startGrowthReads();
     /* only the page that was entered is analysed (no second page of the site) */
     S.sideP = Promise.resolve(null);

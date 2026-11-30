@@ -10,7 +10,7 @@ format: agent view of this page (the same facts as the page, as text)
 - Analyze your site (free, about 2 minutes): analyze.html
 - Book a demo: contact.html
 
-Building revenue for 50+ D2C brands, including Titan, Tanishq (Mia), Durex, Bombay Shaving Company, Wellbeing Nutrition, ESSOR Group, Damensch and HomeLane.
+Building revenue for 100+ D2C brands, including Titan, Tanishq (Mia), Durex, Bombay Shaving Company, Wellbeing Nutrition, ESSOR Group, Damensch and HomeLane.
 
 ## You own the revenue goal. We own the execution.
 

@@ -1233,6 +1233,7 @@
   async function runScan() {
     if (S.running) return;
     S.running = true; S.psi = null; S.comps = []; S.report = null; S.saved = false; S.saveState = ""; feedN = 0;
+    try { dl("speed_audit_start", { store: hostOf(S.url), audit_type: "cro", page: "troocro_report" }); } catch (e) { /* ignore */ }
     show("scan");
     S.viewP = fetchView(S.url);
     S.liveP = liveRead(S.url);
@@ -1515,6 +1516,7 @@
     $("[data-s-verdict]").textContent = C.verdict;
     $("[data-s-done]").hidden = false;
     setTimeout(function () { setMiniScore(C.total); }, 60);
+    try { dl("speed_audit_result", { store: hostOf(S.url), audit_type: "cro", cro_score: C.total, page: "troocro_report" }); } catch (e) { /* ignore */ }
     addFeed("pass", "Report ready", (C.growth ? "Overall score " : "Website score ") + (C.total != null ? C.total + "/100" : "n/a"), "", "plan");
     S.running = false;
     saveReport();
@@ -2319,6 +2321,7 @@
     var top = Pl.cro.concat(Pl.speed).filter(function (f) { return f.gain > 0; }).sort(function (a, b) { return b.gain - a.gain; })[0] || Pl.cro[0];
     var tabs = [["plan", "Fix planner", Pl.upCro ? "+" + (Pl.upCro + (Pl.est ? 0 : Pl.upSpeed)) + " pts" : ""], ["questions", "Buyer questions", miss + " missing · " + part + " partly"], ["voice", "Customer voice", G.voice != null ? G.voice + "/100" : ""],
       ["speed", "Speed, search & AI", lcp != null ? "LCP " + lcp.toFixed(1) + "s" : C.speed != null ? C.speed + "/100" : ""], ["growth", "Growth plan", G.levers.length ? G.levers.length + " levers" : ""], ["next", "Next step", ""]];
+    var locked = opts.mode !== "sample" && !reportUnlocked(host);
     var h = '<div class="wb" data-plan data-wb data-phone="now">';
     /* top bar */
     h += '<header class="wb-top"><div class="wb-id"><span class="wb-mark" aria-hidden="true">T</span><div><b>TrooCRO <em>v14</em></b><span>' + esc(PAGE_TYPE[P.pageType] || "Page") + " diagnostic · " + esc(clip2(host + (path.length > 1 ? path : ""), 70)) + "</span></div></div>" +
@@ -2334,12 +2337,14 @@
       '<div class="wb-lift"><span class="wb-k">Est. revenue lift</span><b data-wb-lift>–</b><span data-wb-lift-n class="s"></span><span class="s">At <b data-wb-lift-v></b> visitors a month' + (mon.src && mon.src.visitors === "you" ? "" : " (our guess: change it below)") + '</span></div></div>';
     if (top) h += '<div class="wb-card wb-driver"><div><span class="wb-badge">#1 thing costing sales</span>' + (top.gain ? '<span class="wb-badge g">' + gainTxt2(top.gain) + " pts on its own</span>" : "") + "<h3>" + esc(top.t) + "</h3>" + (top.ev ? "<p>" + esc(clip2(top.ev, 260)) + "</p>" : "") + '</div><button type="button" class="wb-btn" data-wb-locate="' + esc(top.id) + '">Show on phone</button></div>';
     h += W.fails || "";
+    if (locked) h += unlockCard(R, Pl, host) + '<div data-lock-body hidden>';
     h += '<div class="wb-card wb-planner"><div class="wb-ph"><div><h3>Fix planner</h3><p>Tick fixes to see your new score. Each fix comes from a buyer question your page leaves open, a house rule it misses, or a speed problem, and its number is the pin on the phone.</p></div></div>' + (W.plan ? W.plan.side : '<p class="pl-empty">No fixes to plan on this page.</p>') + "</div>";
     h += '<div class="wb-card wb-calc" data-wb-calc data-cur="' + esc(cur) + '"><div class="wb-ph"><div><h3>What the ticked fixes could be worth</h3><p>Change these to your real numbers. Our assumption: conversion rises by half of the CRO gain from your ticked fixes, capped at +15%.</p></div>' + (G.season && G.season.name ? '<span class="wb-chip">' + esc(G.season.name) + "</span>" : "") + "</div>" +
       '<div class="wb-in"><label><span>Monthly visitors to this page</span><input type="number" min="0" data-c-v value="' + Math.round(mon.visitors || 30000) + '"><em>' + esc(mon.src && mon.src.visitors === "you" ? "From your answers" : "Our guess. Put yours in") + '</em></label>' +
       '<label><span>Conversion rate (%)</span><input type="number" min="0" step="0.1" data-c-c value="' + (mon.cvr || 1.5) + '"><em>' + esc(mon.src && mon.src.cvr === "you" ? "From your answers" : mon.src && mon.src.cvr === "benchmark" ? "Category benchmark" : "Our guess") + '</em></label>' +
       '<label><span>Average order value</span><input type="number" min="0" data-c-a value="' + Math.round(mon.aov || P.aov || 0) + '"><em>' + esc(mon.src && mon.src.aov === "page" ? "Price on the page" : mon.src && mon.src.aov === "you" ? "From your answers" : "Put yours in") + "</em></label></div>" +
       '<div class="wb-out"><div><span>Revenue from this page now</span><b data-c-now>–</b><em data-c-on></em></div><div><span>With the ticked fixes</span><b class="g" data-c-to>–</b><em data-c-tn></em></div><div><span>Extra a year</span><b class="g" data-c-yr>–</b><em>Estimate, not a promise</em></div></div></div>';
+    if (locked) h += "</div>";
     h += "</section>";
     /* ---- other panels ---- */
     h += '<section class="wb-panel" data-wb-panel="questions" hidden>' + W.questions + "</section>";
@@ -2354,7 +2359,72 @@
     h += "</div></div>";
     return h;
   }
-  var LIST_NAME = { furniture: "Furniture", decor: "Décor", fashion: "Apparel", beauty: "Beauty", supplements: "Supplements", supports: "Body supports", food: "Food", fine: "Fine jewellery", fashionjewel: "Fashion jewellery", electronics: "Electronics", baby: "Baby & kids", pet: "Pet", sports: "Sports", other: "General", homecare: "Home care", makeup: "Makeup", bags: "Bags & luggage" };
+
+  /* ---------- full report (fix planner + revenue maths), unlocked with the same short form as troopod.io/trooperformance ---------- */
+  var UNLOCK_KEY = "troocro_unlocked";
+  function reportUnlocked(host) { try { return (JSON.parse(localStorage.getItem(UNLOCK_KEY) || "[]") || []).indexOf(host) >= 0; } catch (e) { return false; } }
+  function dl(ev, data) { try { var o = { event: ev }; for (var k in data) o[k] = data[k]; (win.dataLayer = win.dataLayer || []).push(o); } catch (e) { /* no-op */ } }
+  function unlockCard(R, Pl, host) {
+    var K = win.tpLeadKit, fixes = (Pl.cro || []).concat(Pl.speed || []).filter(function (f) { return f.t; });
+    var n = fixes.length, gain = (Pl.upCro || 0) + (Pl.est ? 0 : (Pl.upSpeed || 0));
+    var cc = K ? K.defaultCC() : "IN", CCS = K ? K.CCS : [["IN", "+91"], ["US", "+1"], ["Other", "other"]];
+    var teaser = fixes.slice(0, 4).map(function (f, i) { return '<li><span class="ul-no">0' + (i + 1) + "</span><b>" + esc(f.t) + "</b></li>"; }).join("");
+    var opt = function (a) { return a.map(function (o) { return "<option>" + o + "</option>"; }).join(""); };
+    return '<div class="wb-card ul" data-unlock><div class="ul-tease" aria-hidden="true"><h3>Fix planner</h3><ol>' + teaser + "</ol></div>" +
+      '<form class="ul-form" data-unlock-form novalidate><div class="ul-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>' +
+      "<h3>Unlock your full report</h3><p>Your " + (n ? n + "-step " : "") + "fix planner, ranked by impact" + (gain ? " (up to +" + gain + " points)" : "") + ", plus what each fix could be worth in revenue.</p>" +
+      '<div class="ul-fields">' +
+      '<div class="tpd-f"><label for="ulName">Your name</label><input id="ulName" name="name" autocomplete="name" placeholder="Jamie Carter"><span class="tpd-e" data-e="name"></span></div>' +
+      '<div class="tpd-f"><label for="ulEmail">Work email</label><input id="ulEmail" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="jamie@yourbrand.com"><span class="tpd-e" data-e="email"></span></div>' +
+      '<div class="tpd-f"><label for="ulPhone">Phone <small>(WhatsApp or text)</small></label><div class="ul-phone"><select name="cc" aria-label="Country code">' + CCS.map(function (c) { return '<option value="' + c[1] + '"' + (c[0] === cc ? " selected" : "") + ">" + c[0] + (c[1] === "other" ? "" : " " + c[1]) + "</option>"; }).join("") + '</select><input id="ulPhone" name="phone" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="' + (cc === "IN" ? "98765 43210" : "(415) 555 0132") + '"></div><span class="tpd-e" data-e="phone"></span></div>' +
+      '<div class="tpd-f"><label for="ulSite">Store website</label><input id="ulSite" name="website" autocapitalize="none" spellcheck="false" value="' + esc(host.replace(/^www\./, "")) + '" placeholder="yourbrand.com"><span class="tpd-e" data-e="website"></span></div>' +
+      '<div class="tpd-f"><label for="ulOrders">Monthly orders</label><select id="ulOrders" name="orders"><option value="" selected disabled>Pick a range</option>' + opt(["Under 500", "500 to 2,000", "2,000 to 10,000", "10,000 to 25,000", "25,000 to 50,000", "50,000+"]) + '</select><span class="tpd-e" data-e="orders"></span></div>' +
+      '<div class="tpd-f"><label for="ulHeard">How did you find TrooCRO?</label><select id="ulHeard" name="heard_from"><option value="" selected>Pick one</option>' + opt(["Instagram", "Facebook", "LinkedIn", "Google", "Other"]) + "</select></div>" +
+      '<input type="text" name="company_site" tabindex="-1" autocomplete="off" aria-hidden="true" class="ul-hp">' +
+      '</div><button class="btn btn-primary ul-btn" type="submit">Unlock full report <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' +
+      '<span class="ul-note">Free. Work email only. No spam, ever.</span></form></div>';
+  }
+  function wireUnlock(root, R) {
+    var card = $("[data-unlock]", root), form = card && $("[data-unlock-form]", card), body = $("[data-lock-body]", root);
+    if (!form || !body) return;
+    var K = win.tpLeadKit, host = hostOf(R.url) || String(R.host || "").replace(/^www\./, "");
+    function reveal() { card.remove(); body.hidden = false; }
+    if (!K) { reveal(); return; } // the form kit didn't load: never hide the report behind a broken form
+    form.addEventListener("focusout", function (e) { var r = K.rules(form); if (e.target.name && r[e.target.name] && e.target.value) K.check(form, r, e.target.name); });
+    form.addEventListener("input", function (e) { if (e.target.closest(".tpd-f.bad")) { var r = K.rules(form); if (r[e.target.name]) K.check(form, r, e.target.name); } });
+    form.addEventListener("change", function (e) { if (e.target.name === "orders") K.check(form, K.rules(form), "orders"); if (e.target.name === "cc") { var v = e.target.value; form.querySelector('[name="phone"]').placeholder = v === "other" ? "+49 30 1234567" : v === "+44" ? "7700 900123" : v === "+91" ? "98765 43210" : "(415) 555 0132"; } });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var r = K.rules(form), g = function (n) { return (form.querySelector('[name="' + n + '"]') || {}).value || ""; };
+      var bad = ["name", "email", "phone", "website", "orders"].filter(function (n) { return !K.check(form, r, n); });
+      if (bad.length) { var f = form.querySelector('[name="' + bad[0] + '"]'); if (f) f.focus(); return; }
+      var hp = !!g("company_site");
+      try { var l = JSON.parse(localStorage.getItem(UNLOCK_KEY) || "[]") || []; l.push(host); localStorage.setItem(UNLOCK_KEY, JSON.stringify(l.slice(-20))); } catch (x) { /* private mode */ }
+      reveal();
+      var pl = $(".wb-planner", root); if (pl && pl.scrollIntoView) pl.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (hp) return; // bots fill the hidden field: show the report, save nothing
+      var cc = g("cc"), ccLabel = form.querySelector('[name="cc"]').selectedOptions[0].textContent.slice(0, 2);
+      var phone = cc === "other" ? g("phone").trim().replace(/[^\d+]/g, "").replace(/^(?!\+)/, "+") : cc + r.digits();
+      var name = g("name").trim(), email = g("email").trim().toLowerCase(), site = K.cleanSite(g("website"));
+      var leadId = "tc-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+      var base = win.location.protocol === "file:" ? "" : win.location.origin + win.location.pathname;
+      var G = R.growth || {};
+      var row = Object.assign({
+        source: "troocro", name: name, email: email, phone: phone, country_code: cc === "other" ? "" : cc + (cc === "+1" ? " " + ccLabel : ""),
+        website: site, orders: g("orders"), heard_from: g("heard_from"), competitors: "",
+        cro_score: G.score != null ? G.score : null, speed_score: G.speed != null ? G.speed : null, search_score: null, ai_score: null,
+        page_audited: R.url || "", report_url: R.slug && base ? base + "?r=" + R.slug : location.href.split("#")[0],
+        page: location.href.split("#")[0], submitted_at: new Date().toISOString(), event_id: leadId, user_agent: navigator.userAgent,
+        "for": "Unlock report", lead_type: "report_unlock"
+      }, K.attribution(), K.metaIds());
+      try { if (K.SHEET) fetch(K.SHEET, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(row), keepalive: true }).catch(function () {}); } catch (x) { /* ignore */ }
+      try { if (CFG.api) fetch(String(CFG.api).replace(/\/+$/, "") + "/lead", { method: "POST", headers: { "content-type": "application/json" }, keepalive: true, body: JSON.stringify({ source: "report", name: name, email: email, website: site, interests: ["Unlock report"], scanSlug: R.slug || "", message: JSON.stringify({ phone: phone, orders: row.orders, heard_from: row.heard_from, score: row.cro_score, page: row.page_audited, event_id: leadId }) }) }).catch(function () {}); } catch (x) { /* ignore */ }
+      dl("generate_lead", { lead_source: "troocro", cta: "unlock_report", page: "troocro_report" });
+      K.fb("Lead", { content_name: "TrooCRO report" }, leadId);
+      K.remember(name, email); // later "Book a demo" goes straight to Calendly
+    });
+  }
+  var LIST_NAME = { furniture: "Furniture", decor: "Décor", fashion: "Apparel", beauty: "Beauty", supplements: "Supplements", supports: "Body supports", food: "Food", fine: "Fine jewellery", fashionjewel: "Fashion jewellery", electronics: "Electronics", baby: "Baby & kids", pet: "Pet", sports: "Sports", other: "General", homecare: "Home care", makeup: "Makeup", bags: "Bags & luggage", footwear: "Footwear" };
   function gainTxt2(g) { return g == null ? "n/a" : g === 0.5 ? "<1" : "+" + g; }
   function wireWorkbench(root, R) {
     var wb = $(".wb", root); if (!wb) return;
@@ -3037,6 +3107,7 @@
     });
     if (win.TrooGrowth && R.growth) win.TrooGrowth.wire(root, R.growth, { view: function () { return S.viewP && S.url === R.url ? S.viewP : fetchView(R.url); } });
     wireWorkbench(root, R);
+    wireUnlock(root, R);
     var pr = $("[data-print]", root); if (pr) pr.addEventListener("click", function () { $$("details", root).forEach(function (d) { d.open = true; }); win.print(); });
     var ft = $("[data-full-toggle]", root), fb = $("[data-full]", root);
     if (ft && fb) ft.addEventListener("click", function () {

@@ -1,0 +1,93 @@
+/* troopod.io header + footer (copied from troopod.io/trooperformance), plus the sticky "Check" box. */
+:root{--ts-bg:#0E0E10;--ts-card:#18181B;--ts-border:#2C2C31;--ts-fg:#F2F2F2;--ts-muted:#85858F;--ts-primary:#7C3AED;--ts-secondary:#232326}
+.tsh-hdr{position:sticky;top:0;z-index:50;background:rgba(14,14,16,.8);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--ts-border);font-family:Inter,system-ui,sans-serif}
+.tsh-in{max-width:1152px;margin:0 auto;height:64px;padding:0 48px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.tsh-logo{display:flex;flex:none}.tsh-logo img{height:28px;width:auto;display:block}
+.tsh-right{display:flex;align-items:center;gap:16px;min-width:0;flex:1;justify-content:flex-end}
+.tsh-links{display:flex;align-items:center;gap:16px}
+.tsh-btn,.tsh-demo{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;padding:8px 20px;font-size:14px;line-height:20px;font-weight:500;font-family:inherit;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s,color .15s,opacity .15s;box-sizing:border-box}
+.tsh-btn{background:var(--ts-card);color:var(--ts-fg);border:1px solid var(--ts-border)}
+.tsh-btn:hover{background:var(--ts-primary);color:#fff}
+.tsh-demo{background:var(--ts-primary);color:#fff;border:0}.tsh-demo:hover{opacity:.9;color:#fff}
+.tsh-chev{transition:transform .15s}.tsh-dd-btn[aria-expanded="true"] .tsh-chev,.tsh-msol[aria-expanded="true"] .tsh-chev{transform:rotate(180deg)}
+.tsh-dd{position:relative}
+.tsh-menu{position:absolute;top:100%;left:0;margin-top:8px;min-width:160px;border-radius:8px;border:1px solid var(--ts-border);background:var(--ts-card);box-shadow:0 10px 15px -3px rgba(0,0,0,.35);overflow:hidden;z-index:60}
+.tsh-menu a{display:block;padding:10px 16px;font-size:14px;color:var(--ts-fg);text-decoration:none;transition:background-color .15s,color .15s}
+.tsh-menu a:hover{background:var(--ts-primary);color:#fff}
+.tsh-burger{display:none;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;border:1px solid var(--ts-border);background:transparent;color:var(--ts-fg);cursor:pointer;flex:none}
+.tsh-burger:hover{background:var(--ts-secondary)}
+.tsh-burger .tsh-i-close,.tsh-burger[aria-expanded="true"] .tsh-i-menu{display:none}.tsh-burger[aria-expanded="true"] .tsh-i-close{display:block}
+.tsh-mobile{border-top:1px solid var(--ts-border);background:rgba(14,14,16,.95);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);display:flex;flex-direction:column;gap:4px;padding:16px 24px}
+.tsh-mobile[hidden],.tsh-msub[hidden],.tsh-menu[hidden]{display:none}
+.tsh-mobile>a,.tsh-msol{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;font-size:14px;font-weight:500;color:var(--ts-fg);text-decoration:none;border-radius:8px;background:transparent;border:0;font-family:inherit;cursor:pointer;text-align:left}
+.tsh-mobile>a:hover{background:var(--ts-secondary)}
+.tsh-msub{display:flex;flex-direction:column;margin:4px 0 0 8px}
+.tsh-msub a{padding:10px 16px;font-size:14px;color:var(--ts-fg);text-decoration:none}
+.tsh-mobile>a.tsh-mdemo{margin-top:8px;justify-content:center;background:var(--ts-primary);color:#fff;padding:12px 20px}
+.tsh-mobile>a.tsh-mdemo:hover{opacity:.9;background:var(--ts-primary)}
+.tsh-btn:focus-visible,.tsh-demo:focus-visible,.tsh-burger:focus-visible,.tsh-menu a:focus-visible,.tsh-mobile a:focus-visible,.tsh-msol:focus-visible{outline:2px solid #A68EFA;outline-offset:2px}
+.tsh-hdr .tp-sticky{flex:0 1 440px}
+.tsh-hdr:has(.tp-sticky.on) .tsh-links{display:none}
+/* Phones: logo, Book a Demo (always visible) and the menu button; the other links live in the menu. */
+@media (max-width:767px){
+  .tsh-in{padding:0 16px;gap:10px}.tsh-right{gap:8px}
+  .tsh-links{display:none}
+  .tsh-demo{padding:0 12px;height:36px;font-size:13px;flex:none}
+  .tsh-burger{display:inline-flex}
+  .tsh-hdr:has(.tp-sticky.on) .tsh-logo{display:none}
+}
+@media (min-width:768px){.tsh-mobile{display:none!important}}
+/* Narrow phones, once the URL box joins the header: the button reads "Demo" to leave the box room (screen readers still hear "Book a Demo"). */
+@media (max-width:400px){.tsh-hdr:has(.tp-sticky.on) .tsh-demo{font-size:0;padding:0 11px}.tsh-hdr:has(.tp-sticky.on) .tsh-demo::after{content:"Demo";font-size:13px}}
+
+
+.tsf{position:relative;overflow:hidden;background:var(--ts-bg);border-top:1px solid var(--ts-border);padding:64px 0 32px;font-family:Inter,system-ui,sans-serif;color:var(--ts-fg)}
+.tsf-fade{position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(to top,var(--ts-card),transparent);opacity:.3;pointer-events:none}
+.tsf-dots{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(124,58,237,.1) 1px,transparent 1px),radial-gradient(rgba(242,242,242,.1) 1px,transparent 1px);background-size:50px 50px,50px 50px;background-position:0 0,25px 25px}
+.tsf-in{position:relative;z-index:1;max-width:1152px;margin:0 auto;padding:0 48px;box-sizing:border-box}
+.tsf-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:48px;margin-bottom:48px}
+.tsf-logo{height:32px;width:auto;display:block;margin-bottom:24px}
+.tsf-muted{color:var(--ts-muted)}
+.tsf-tag{margin:0 0 24px;font-size:16px;line-height:24px}
+.tsf-social{display:flex;gap:16px}
+.tsf-social a{color:var(--ts-muted);transition:color .3s;display:inline-flex}.tsf-social a:hover{color:var(--ts-primary)}
+.tsf-h{margin:0 0 24px;font-size:18px;line-height:28px;font-weight:700;color:var(--ts-fg)}
+.tsf-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;font-size:16px;line-height:24px}
+.tsf-list a,.tsf-legal a{color:var(--ts-muted);text-decoration:none;transition:color .3s}
+.tsf-list a:hover,.tsf-legal a:hover{color:var(--ts-primary)}
+.tsf-nl{margin:0 0 16px;font-size:16px;line-height:24px}
+.tsf-form{display:flex}
+.tsf-form input{flex:1;min-width:0;padding:8px 16px;border-radius:8px 0 0 8px;background:var(--ts-card);border:1px solid var(--ts-border);color:var(--ts-fg);font:inherit;font-size:16px;line-height:24px;outline:none}
+.tsf-form input:focus{border-color:transparent;box-shadow:0 0 0 2px rgba(124,58,237,.5)}
+.tsf-form button{flex:none;padding:8px 16px;border-radius:0 8px 8px 0;background:var(--ts-primary);color:#fff;border:0;cursor:pointer;display:inline-flex;align-items:center;transition:opacity .15s}
+.tsf-form button:hover{opacity:.9}.tsf-form button:disabled{opacity:.5;cursor:default}
+.tsf-msg{margin:8px 0 0;font-size:14px}.tsf-msg.ok{color:#4ADE80}.tsf-msg.err{color:#F87171}
+.tsf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tsf-bottom{border-top:1px solid var(--ts-border);padding-top:32px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tsf-copy{margin:0;font-size:14px}
+.tsf-legal{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px}
+@media (max-width:1023px){.tsf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:767px){.tsf-in{padding:0 24px}.tsf-grid{grid-template-columns:1fr}.tsf-bottom{flex-direction:column}.tsf-legal{flex-wrap:wrap;justify-content:center}}
+
+/* TrooCRO: the header floats over each page's own hero (pages keep their top spacing) */
+.tsh-hdr{position:fixed;top:0;left:0;right:0}
+.tsh-hdr a{text-decoration:none}
+/* sticky "Check" box: hidden until the hero's URL box scrolls under the header */
+.tp-sticky{position:relative;flex:0 1 440px;min-width:0;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 14px;border-radius:12px;background:linear-gradient(180deg,rgba(139,107,247,.24),rgba(139,107,247,.12));border:1px solid rgba(166,142,250,.5);opacity:0;visibility:hidden;transform:translateY(-8px) scale(.98);transition:opacity .35s cubic-bezier(.16,1,.3,1),transform .35s cubic-bezier(.16,1,.3,1),visibility 0s linear .35s;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.tp-sticky.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.tp-sticky:focus-within{border-color:#CBBEFD;box-shadow:0 0 0 3px rgba(166,142,250,.35)}
+.tp-sticky .tp-pre{font-size:14px;color:#A79CCB;font-family:Inter,system-ui,sans-serif}
+.tp-sticky input{flex:1;min-width:0;height:36px;border:0;outline:0;background:transparent;font-size:16px;color:#F4F3F8;font-family:inherit;caret-color:#CBBEFD}
+.tp-sticky input::placeholder{color:#A79CCB}
+.tp-sticky .tp-btn{height:36px;padding:0 14px;border-radius:9px;border:0;background:#8B6BF7;color:#fff;font-size:14px;font-weight:500;font-family:inherit;display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}
+.tp-sticky .tp-btn:hover{background:#9A7DF9}
+.tsh-hdr:not(:has(.tp-sticky.on)) .tp-sticky{position:absolute;pointer-events:none}
+@media (max-width:767px){
+ .tp-sticky .tp-pre{display:none}
+ .tp-sticky.on{position:static;flex:1 1 auto;padding:3px 3px 3px 12px}
+ .tp-sticky input{height:34px}
+ .tp-sticky .tp-btn{height:32px;padding:0 10px;font-size:13px;gap:4px}
+}
+@media (max-width:380px){.tp-sticky .tp-btn svg{display:none}.tp-sticky.on{padding-left:10px}}
+@media (prefers-reduced-motion:reduce){.tp-sticky{transition:none}}
+.sr-tsh{position:absolute;left:-9999px}

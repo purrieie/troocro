@@ -1336,3 +1336,26 @@ details[open] > summary .chev::before { transform: rotate(-135deg); top: 7px; }
 .rev-hero ~ .wb-score { grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1fr); }
 @media (max-width: 1240px) { .rev-hero ~ .wb-score { grid-template-columns: auto minmax(0, 1fr); } }
 @media (max-width: 640px) { .rev-hero ~ .wb-score { grid-template-columns: minmax(0, 1fr); } }
+
+/* v14.19: phone locked until the demo form is sent: page blurred, red pins stay, no issue text */
+.wb[data-locked] .pl-frame, .wb[data-locked] .pl-canvas.fallback img { filter: blur(7px) saturate(.8); }
+.wb[data-locked] .pl-hl, .wb[data-locked] [data-plan-note], .wb[data-locked] [data-wb-mode-to] { display: none !important; }
+.wb[data-locked] .wb-phonecard .wb-ph p { visibility: hidden; }
+.wb-phonelock { margin: 14px 0 0; padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(239,68,68,.45); background: rgba(239,68,68,.08); display: grid; gap: 6px; }
+.wb-phonelock b { color: #FF6B6B; font-size: 15px; font-weight: 600; }
+.wb-phonelock span { color: var(--text-2); font-size: 13px; }
+.wb-phonelock .wb-hot-cta { justify-self: start; margin-top: 4px; }
+/* v14.19: ring text fits inside the circle */
+.wb-ring-v b { font-size: 30px; }
+.wb-ring-from { font-size: 10px; margin-top: 3px; }
+.wb-ring-fix { font-size: 10px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; margin-top: 2px; }
+.wb-ring-fix:not([hidden]) { display: flex; }
+.wb-ring-fix b { font-size: 12px; }
+.wb[data-locked] .wb-phonecard .wb-mode { display: none; }
+
+/* v14.20: summary heading on the revenue card */
+.rev-head { display: grid; gap: 6px; padding: 2px 2px 6px; }
+.rev-head .rev-k.sum { color: var(--muted); }
+.rev-head h2 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 600; color: #fff; letter-spacing: -.01em; }
+.rev-head p { margin: 0; font: 12px var(--f-mono); color: var(--text-2); }
+@media (max-width: 640px) { .rev-head h2 { font-size: 18px; } }

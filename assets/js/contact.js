@@ -40,9 +40,8 @@
       doc.querySelector("[data-ct-formwrap]").hidden = true;
       var d = doc.querySelector("[data-ct-done]"); d.hidden = false;
       doc.querySelector("[data-ct-done-title]").textContent = "Thanks, " + name.split(" ")[0] + ". Your request is in.";
-      doc.querySelector("[data-ct-wa]").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(waText);
     }
-    if (!API) { btn.disabled = false; btn.innerHTML = label; err.textContent = "The form isn't connected here. Message us on WhatsApp instead."; return; }
+    if (!API) { btn.disabled = false; btn.innerHTML = label; err.textContent = "The form isn't connected here. Book a call on Calendly instead."; return; }
     var ctl = win.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
     fetch(API + "/lead", {
       method: "POST", headers: { "content-type": "application/json" }, signal: ctl ? ctl.signal : undefined,
@@ -55,7 +54,7 @@
       err.innerHTML = "";
       var msg = x && x.name === "AbortError" ? "That took too long. " : x && x.name === "TypeError" ? "We couldn't reach our server from here. " : (x && x.message ? x.message + " " : "");
       err.appendChild(doc.createTextNode(msg));
-      var a = doc.createElement("a"); a.href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(waText); a.target = "_blank"; a.rel = "noopener"; a.className = "an-link"; a.textContent = "Message us on WhatsApp instead.";
+      var a = doc.createElement("a"); a.href = CFG.calendly || "https://calendly.com/nj-troopod/troopod-demo"; a.target = "_blank"; a.rel = "noopener"; a.className = "an-link"; a.textContent = "Book a call on Calendly instead.";
       err.appendChild(a);
     });
   });

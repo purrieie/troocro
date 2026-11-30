@@ -109,7 +109,7 @@
       '<div class="tpd-fields">' +
       '<div class="tpd-f"><label for="tpdName">Your name</label><input id="tpdName" name="name" autocomplete="name" placeholder="Jamie Carter"><span class="tpd-e" data-e="name"></span></div>' +
       '<div class="tpd-f"><label for="tpdEmail">Work email</label><input id="tpdEmail" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="jamie@yourbrand.com"><span class="tpd-e" data-e="email"></span></div>' +
-      '<div class="tpd-f"><label for="tpdPhone">Phone <small>(WhatsApp or text)</small></label><div class="tpd-phone"><select name="cc" aria-label="Country code">' +
+      '<div class="tpd-f"><label for="tpdPhone">Phone</label><div class="tpd-phone"><select name="cc" aria-label="Country code">' +
       CCS.map(function (c) { return '<option value="' + c[1] + '"' + (c[0] === cc ? " selected" : "") + ">" + c[0] + (c[1] === "other" ? "" : " " + c[1]) + "</option>"; }).join("") +
       '</select><input id="tpdPhone" name="phone" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="' + (cc === "IN" ? "98765 43210" : "(415) 555 0132") + '"></div><span class="tpd-e" data-e="phone"></span></div>' +
       '<div class="tpd-f"><label for="tpdSite">Store website</label><input id="tpdSite" name="website" autocapitalize="none" spellcheck="false" placeholder="yourbrand.com"><span class="tpd-e" data-e="website"></span></div>' +

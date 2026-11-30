@@ -920,6 +920,14 @@
       .catch(function () { clearTimeout(ta); return { ok: false, why: "fetch" }; });
   }
   win.TrooLive = { read: liveRead };
+  /* Stylesheets tagged "crossorigin" (Bluestone) need the store's CSS server to allow our site, and it only allows its
+     own; the copy then shows bare HTML. Load them the ordinary way instead (the integrity check needs that mode, so it goes too). */
+  function cssOk(html) {
+    return String(html || "").replace(/<link\b[^>]*>/gi, function (t) {
+      if (!/\brel\s*=\s*["']?[^"'>]*stylesheet/i.test(t)) return t;
+      return t.replace(/\s(?:crossorigin|integrity)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi, "");
+    });
+  }
   function mountReal(v, p) {
     var view = $(".ag-view"), pg = $("[data-ag-page]"); if (!view || !pg) return;
     view.style.height = ""; /* a height set for a phone-sized screen on an earlier scan */
@@ -943,7 +951,7 @@
     fr.setAttribute("tabindex", "-1");
     fr.className = "ag-frame";
     fr.style.width = vw + "px"; fr.style.height = Math.ceil(H2 / scale) + "px"; fr.style.transform = "scale(" + scale + ")";
-    fr.srcdoc = v.html;
+    fr.srcdoc = cssOk(v.html);
     var holder = doc.createElement("div"); holder.className = "ag-real" + (desk ? "" : " is-phone");
     if (desk) holder.appendChild(fr);
     else {
@@ -2355,7 +2363,7 @@
       var fr = doc.createElement("iframe"), done = false;
       fr.setAttribute("sandbox", "allow-same-origin"); fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
       fr.style.cssText = "position:absolute;left:-10000px;top:0;width:390px;height:844px;border:0;visibility:hidden;pointer-events:none";
-      fr.srcdoc = html; doc.body.appendChild(fr);
+      fr.srcdoc = cssOk(html); doc.body.appendChild(fr);
       function finish(x) { if (done) return; done = true; try { fr.remove(); } catch (e) { /* gone */ } res(x); }
       var started = false;
       /* Image-heavy pages can take a long time to fire "load"; measure at load or 6s after the document is parsed, whichever comes first. */

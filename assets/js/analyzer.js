@@ -135,9 +135,10 @@
   var QS = [
     { id: "category", title: "What do you sell?", sub: "It picks your category checks and the benchmark we compare you with.", cols: 3, opts: CATS.map(function (c) { return [c, c]; }) },
     { id: "aovBand", title: "What's a typical order worth?", sub: "Stores at different price points convert very differently.", cols: 2, opts: [["< ₹500", "Under ₹500"], ["₹500–₹2,000", "₹500 to ₹2,000"], ["₹2,000–₹5,000", "₹2,000 to ₹5,000"], ["₹5,000+", "Over ₹5,000"]] },
-    { id: "goal", title: "What matters most right now?", sub: "Your first tests are ordered around it.", cols: 1, opts: [["conversion", "More orders from the same traffic"], ["aov", "Bigger baskets"], ["ads", "Better return on ad spend"], ["speed", "A faster store"], ["ai", "Showing up in AI answers"], ["repeat", "More repeat buyers"]] },
+    { id: "goal", title: "What matters most right now?", sub: "Your first tests are ordered around it.", cols: 1, opts: [["conversion", "More orders from the same traffic"], ["aov", "More revenue from my current customers (bigger baskets)"], ["ads", "Better return on ad spend"], ["speed", "A faster store"], ["ai", "Showing up in AI answers"], ["repeat", "More repeat buyers"]] },
     { id: "traffic", title: "Where do most visitors come from?", sub: "Paid, search and social visitors need different fixes first.", cols: 2, opts: [["ads", "Paid ads (Meta, Google)"], ["search", "Google search"], ["social", "Instagram and influencers"], ["mix", "A mix, or not sure"]] },
     { id: "visitors", title: "How many people visit this page a month?", sub: "A rough guess is fine. It dates your test plan.", cols: 1, opts: [["5000", "Under 10,000"], ["30000", "10,000 to 50,000"], ["120000", "50,000 to 2 lakh"], ["300000", "Over 2 lakh"], ["", "Not sure"]] },
+    { id: "revenue", title: "What's your store's monthly revenue?", sub: "A rough range is fine. We use it to work out what this page is costing you.", cols: 1, opts: [["300000", "Under ₹5 lakh"], ["1200000", "₹5 lakh to ₹20 lakh"], ["5000000", "₹20 lakh to ₹1 crore"], ["20000000", "₹1 crore to ₹5 crore"], ["60000000", "Over ₹5 crore"], ["", "Not sure"]] },
     { id: "competitors", title: "Who do shoppers compare you with?", sub: "Optional. Add up to two sites and we'll show where they're ahead.", type: "comp" }
   ];
   var QA = {}, qi = 0, advT = 0, liveT = 0;
@@ -248,6 +249,7 @@
       aovBand: skip ? (det.aovBand || "") : (QA.aovBand || det.aovBand || ""),
       goal: skip ? "conversion" : (QA.goal || "conversion"),
       visitors: skip ? 0 : (+QA.visitors || 0),
+      revenue: skip ? 0 : (+QA.revenue || 0),
       catYou: !skip && !!QA.category,
       traffic: skip ? "" : (QA.traffic || ""),
       ad: skip ? "" : String(QA.ad || "").replace(/\s+/g, " ").trim().slice(0, 160),
@@ -2322,7 +2324,7 @@
     var tabs = [["plan", "Fix planner", Pl.upCro ? "+" + (Pl.upCro + (Pl.est ? 0 : Pl.upSpeed)) + " pts" : ""], ["questions", "Buyer questions", miss + " missing · " + part + " partly"], ["voice", "Customer voice", G.voice != null ? G.voice + "/100" : ""],
       ["speed", "Speed, search & AI", lcp != null ? "LCP " + lcp.toFixed(1) + "s" : C.speed != null ? C.speed + "/100" : ""], ["growth", "Growth plan", G.levers.length ? G.levers.length + " levers" : ""], ["next", "Next step", ""]];
     var locked = opts.mode !== "sample" && !reportUnlocked(host);
-    var h = '<div class="wb" data-plan data-wb data-phone="now">';
+    var h = '<div class="wb" data-plan data-wb data-phone="now"' + (locked ? " data-locked" : "") + ">";
     /* top bar */
     h += '<header class="wb-top"><div class="wb-id"><span class="wb-mark" aria-hidden="true">T</span><div><b>TrooCRO <em>v14</em></b><span>' + esc(PAGE_TYPE[P.pageType] || "Page") + " diagnostic · " + esc(clip2(host + (path.length > 1 ? path : ""), 70)) + "</span></div></div>" +
       '<div class="wb-chips">' + (G.cat ? '<span class="wb-chip">' + esc(G.cat) + (G.qList ? " · " + esc(LIST_NAME[G.qList] || G.qList) : "") + "</span>" : "") + (P.platform ? '<span class="wb-chip">' + esc(P.platform) + "</span>" : "") + '<span class="wb-chip">' + esc(created.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })) + "</span></div>" +
@@ -2332,12 +2334,13 @@
     /* ---- panel 1: plan ---- */
     h += '<section class="wb-panel" data-wb-panel="plan" id="wb-plan">';
     var verdict = C.verdict || "";
+    h += revenueHero(R, C, Pl, locked);
     h += '<div class="wb-card wb-score">' + wbRing(C.total) + '<div class="wb-score-t"><span class="wb-k">Score now ' + (C.total == null ? "–" : C.total) + '/100 · with <span data-wb-n>' + (Pl.defaultOn || []).length + ' fixes</span> <b class="up" data-wb-up></b></span><h2>' + esc(verdict) + '</h2><p>' + esc("This page only, for a shopper who is already on it." + (Pl.est ? " Speed is estimated." : "")) + "</p></div>" +
       '<div class="wb-bars">' + [["cro", "CRO", C.cro, C.croW, "data-wb-cro"], ["speed", "Speed on phone", C.speed, C.speedW, "data-wb-sp"]].map(function (x) { return '<div class="wb-bar ' + x[0] + '"><div class="l"><i class="pl-dot ' + x[0] + '"></i>' + esc(x[1]) + ' <span>(' + (x[3] != null ? x[3] + "%" : "") + ')</span><b ' + x[4] + '-v>' + (x[2] == null ? "n/a" : x[2]) + '</b></div><span class="t"><i class="to" ' + x[4] + '-to style="width:' + (x[2] || 0) + '%"></i><i class="now" style="width:' + (x[2] || 0) + '%"></i></span></div>'; }).join("") + "</div>" +
       '<div class="wb-lift"><span class="wb-k">Est. revenue lift</span><b data-wb-lift>–</b><span data-wb-lift-n class="s"></span><span class="s">At <b data-wb-lift-v></b> visitors a month' + (mon.src && mon.src.visitors === "you" ? "" : " (our guess: change it below)") + '</span></div></div>';
+    if (locked) h += unlockCard(R, Pl, host) + '<div data-lock-body hidden>';
     if (top) h += '<div class="wb-card wb-driver"><div><span class="wb-badge">#1 thing costing sales</span>' + (top.gain ? '<span class="wb-badge g">' + gainTxt2(top.gain) + " pts on its own</span>" : "") + "<h3>" + esc(top.t) + "</h3>" + (top.ev ? "<p>" + esc(clip2(top.ev, 260)) + "</p>" : "") + '</div><button type="button" class="wb-btn" data-wb-locate="' + esc(top.id) + '">Show on phone</button></div>';
     h += W.fails || "";
-    if (locked) h += unlockCard(R, Pl, host) + '<div data-lock-body hidden>';
     h += '<div class="wb-card wb-planner"><div class="wb-ph"><div><h3>Fix planner</h3><p>Tick fixes to see your new score. Each fix comes from a buyer question your page leaves open, a house rule it misses, or a speed problem, and its number is the pin on the phone.</p></div></div>' + (W.plan ? W.plan.side : '<p class="pl-empty">No fixes to plan on this page.</p>') + "</div>";
     h += '<div class="wb-card wb-calc" data-wb-calc data-cur="' + esc(cur) + '"><div class="wb-ph"><div><h3>What the ticked fixes could be worth</h3><p>Change these to your real numbers. Our assumption: conversion rises by half of the CRO gain from your ticked fixes, capped at +15%.</p></div>' + (G.season && G.season.name ? '<span class="wb-chip">' + esc(G.season.name) + "</span>" : "") + "</div>" +
       '<div class="wb-in"><label><span>Monthly visitors to this page</span><input type="number" min="0" data-c-v value="' + Math.round(mon.visitors || 30000) + '"><em>' + esc(mon.src && mon.src.visitors === "you" ? "From your answers" : "Our guess. Put yours in") + '</em></label>' +
@@ -2347,10 +2350,11 @@
     if (locked) h += "</div>";
     h += "</section>";
     /* ---- other panels ---- */
-    h += '<section class="wb-panel" data-wb-panel="questions" hidden>' + W.questions + "</section>";
+    h += '<section class="wb-panel" data-wb-panel="questions" hidden>' + (locked ? lockedTab("Every buyer question your page leaves open, with the fix for each") + '<div data-lock-body hidden>' + W.questions + "</div>" : W.questions) + "</section>";
     h += '<section class="wb-panel" data-wb-panel="voice" hidden>' + W.voice + "</section>";
     h += '<section class="wb-panel" data-wb-panel="speed" hidden>' + rpBeyond(R, host) + "</section>";
-    h += '<section class="wb-panel" data-wb-panel="growth" hidden>' + W.growth + (T.length ? rpTests(R, T, R.lib || {}, host, created) : "") + (hasComp ? compSection(R) : "") + "</section>";
+    var growthHtml = W.growth + (T.length ? rpTests(R, T, R.lib || {}, host, created) : "") + (hasComp ? compSection(R) : "");
+    h += '<section class="wb-panel" data-wb-panel="growth" hidden>' + (locked ? lockedTab("Your growth plan and the tests to run, step by step") + '<div data-lock-body hidden>' + growthHtml + "</div>" : growthHtml) + "</section>";
     h += '<section class="wb-panel" data-wb-panel="next" id="wb-next" hidden>' + rpNext(R, C, host, GR.services) + "</section>";
     h += "</div>";
     /* ---- right: the phone ---- */
@@ -2360,6 +2364,60 @@
     return h;
   }
 
+
+  /* ---------- revenue first: what the page is costing and what we can unlock (score -> money) ----------
+     Loss: the gap between this page's CRO score and a strong page (85). Half of that gap, as a share of the score, is
+     revenue lost, capped at 35%. Uplift: the CRO score with every fix we found, same rule as the calculator below
+     (conversion rises by half of the relative CRO gain, capped at 15%), never more than the loss. */
+  function shortMoney(n, cur) {
+    if (n == null || !isFinite(n)) return "–";
+    if (!rupees(cur)) return money(n, cur);
+    var a = Math.abs(n);
+    if (a >= 1e7) return "₹" + (Math.round(n / 1e5) / 100).toFixed(2).replace(/\.?0+$/, "") + " crore";
+    if (a >= 1e5) return "₹" + (Math.round(n / 1e3) / 100).toFixed(2).replace(/\.?0+$/, "") + " lakh";
+    return inr(n);
+  }
+  function revenueMath(R, C, Pl) {
+    var G = R.growth || {}, I = R.inputs || {}, mon = G.money || {}, cur = mon.cur || "INR";
+    var cro = Pl.base && Pl.base.cro != null ? Pl.base.cro : C.cro;
+    if (cro == null) return null;
+    var rev = +I.revenue || 0, revSrc = rev ? "you" : "estimate";
+    if (!rev) rev = mon.rev || 0;
+    if (!rev) return null;
+    if (revSrc === "you") cur = "INR"; // the revenue question is asked in rupees
+    var lossRate = Math.min(0.35, 0.5 * Math.max(0, 85 - cro) / 85);
+    var all = Pl.croAll != null ? Pl.croAll : cro + (Pl.upCro || 0) / 0.85, upRate = cro > 0 ? Math.min(0.15, 0.5 * Math.max(0, all - cro) / cro) : 0;
+    lossRate = Math.min(0.35, Math.max(lossRate, upRate / 0.75, 0.03)); upRate = Math.min(upRate, lossRate); // the fixes win back up to three quarters of the loss
+    var nFix = (Pl.cro || []).length;
+    var out = { cur: cur, rev: rev, revSrc: revSrc, cro: cro, total: C.total != null ? C.total : cro, loss: rev * lossRate, up: rev * upRate, lossRate: lossRate, upRate: upRate, nFix: nFix };
+    if (I.goal === "aov" && mon.aov) {
+      var fails = {}; (R.checks || []).forEach(function (c) { if (c.status === "fail") fails[c.key] = 1; });
+      var why = [], lift = 0.08;
+      if (fails.pdp_bundle) { lift += 0.05; why.push("bundles"); }
+      if (fails.rc_crosssell) { lift += 0.04; why.push("add-ons shown with the product"); }
+      if (fails.rc_free_ship) { lift += 0.03; why.push("a free-shipping threshold"); }
+      lift = Math.min(0.2, lift);
+      out.aov = { from: mon.aov, to: mon.aov * (1 + lift), cur: mon.cur || "INR", why: why, src: mon.src && mon.src.aov };
+    }
+    return out;
+  }
+  function revenueHero(R, C, Pl, locked) {
+    var M = revenueMath(R, C, Pl); if (!M) return "";
+    var basis = M.revSrc === "you" ? "Based on your monthly revenue of about " + shortMoney(M.rev, M.cur) + " and this page’s score of " + Math.round(M.total) + "/100."
+      : "Based on an estimated " + shortMoney(M.rev, M.cur) + " a month (visitors × conversion × order value) and this page’s score of " + Math.round(M.total) + "/100. Tell us your revenue on a call for an exact figure.";
+    var h = '<div class="wb-card rev-hero">';
+    h += '<div class="rev-row loss"><span class="rev-k">Revenue you’re losing</span><p>Based on our analysis, you’re losing <b>' + esc(shortMoney(M.loss, M.cur)) + "</b> every month.</p>" +
+      '<span class="rev-s">This page answers too few of the doubts shoppers have before they buy, so about ' + Math.round(M.lossRate * 100) + "% of the sales it could make walk away.</span></div>";
+    h += '<div class="rev-row gain"><span class="rev-k">Revenue we can unlock</span><p>We can get you <b>' + esc(shortMoney(M.up, M.cur)) + "</b> more every month from the ads you’re already running.</p>" +
+      '<span class="rev-s">From the ' + (M.nFix ? M.nFix + " fixes" : "fixes") + " we found on this page, on the same traffic.</span></div>";
+    if (M.aov) h += '<div class="rev-row gain aov"><span class="rev-k">Bigger baskets</span><p>We can lift your AOV from <b>' + esc(money(M.aov.from, M.aov.cur)) + "</b> to <b>" + esc(money(M.aov.to, M.aov.cur)) + "</b>.</p>" +
+      '<span class="rev-s">' + (M.aov.why.length ? "With " + esc(M.aov.why.join(", ").replace(/, ([^,]*)$/, " and $1")) + ", which this page doesn’t have yet." : "With bundles and offers built for your best sellers.") + "</span></div>";
+    h += '<div class="rev-cta"><a class="btn btn-primary" href="contact.html" data-book-demo data-cta="revenue_hero">Book a call to unlock it</a><span class="rev-basis">' + esc(basis) + " Estimates, not a promise.</span></div>";
+    return h + "</div>";
+  }
+  function lockedTab(what) {
+    return '<div class="wb-card ul-tab" data-lock-tab><div class="ul-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><div><b>' + esc(what) + '</b><span>Book a demo to unlock it. We’ll walk you through every fix on the call.</span></div><button type="button" class="btn btn-primary btn-sm" data-goto-unlock>Unlock with a demo</button></div>';
+  }
   /* ---------- full report (fix planner + revenue maths), unlocked with the same short form as troopod.io/trooperformance ---------- */
   var UNLOCK_KEY = "troocro_unlocked";
   function reportUnlocked(host) { try { return (JSON.parse(localStorage.getItem(UNLOCK_KEY) || "[]") || []).indexOf(host) >= 0; } catch (e) { return false; } }
@@ -2370,9 +2428,9 @@
     var cc = K ? K.defaultCC() : "IN", CCS = K ? K.CCS : [["IN", "+91"], ["US", "+1"], ["Other", "other"]];
     var teaser = fixes.slice(0, 4).map(function (f, i) { return '<li><span class="ul-no">0' + (i + 1) + "</span><b>" + esc(f.t) + "</b></li>"; }).join("");
     var opt = function (a) { return a.map(function (o) { return "<option>" + o + "</option>"; }).join(""); };
-    return '<div class="wb-card ul" data-unlock><div class="ul-tease" aria-hidden="true"><h3>Fix planner</h3><ol>' + teaser + "</ol></div>" +
+    return '<div class="wb-card ul" data-unlock><div class="ul-tease" aria-hidden="true"><h3>Your fixes</h3><ol>' + teaser + "</ol></div>" +
       '<form class="ul-form" data-unlock-form novalidate><div class="ul-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>' +
-      "<h3>Unlock your full report</h3><p>Your " + (n ? n + "-step " : "") + "fix planner, ranked by impact" + (gain ? " (up to +" + gain + " points)" : "") + ", plus what each fix could be worth in revenue.</p>" +
+      "<h3>Book a demo to unlock your fixes</h3><p>See all " + (n ? n + " " : "") + "fixes for this page, ranked by how much revenue each brings back" + (gain ? " (up to +" + gain + " points)" : "") + ". Then pick a time and we’ll walk you through them on a call.</p>" +
       '<div class="ul-fields">' +
       '<div class="tpd-f"><label for="ulName">Your name</label><input id="ulName" name="name" autocomplete="name" placeholder="Jamie Carter"><span class="tpd-e" data-e="name"></span></div>' +
       '<div class="tpd-f"><label for="ulEmail">Work email</label><input id="ulEmail" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="jamie@yourbrand.com"><span class="tpd-e" data-e="email"></span></div>' +
@@ -2381,14 +2439,26 @@
       '<div class="tpd-f"><label for="ulOrders">Monthly orders</label><select id="ulOrders" name="orders"><option value="" selected disabled>Pick a range</option>' + opt(["Under 500", "500 to 2,000", "2,000 to 10,000", "10,000 to 25,000", "25,000 to 50,000", "50,000+"]) + '</select><span class="tpd-e" data-e="orders"></span></div>' +
       '<div class="tpd-f"><label for="ulHeard">How did you find TrooCRO?</label><select id="ulHeard" name="heard_from"><option value="" selected>Pick one</option>' + opt(["Instagram", "Facebook", "LinkedIn", "Google", "Other"]) + "</select></div>" +
       '<input type="text" name="company_site" tabindex="-1" autocomplete="off" aria-hidden="true" class="ul-hp">' +
-      '</div><button class="btn btn-primary ul-btn" type="submit">Unlock full report <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' +
-      '<span class="ul-note">Free. Work email only. No spam, ever.</span></form></div>';
+      '</div><button class="btn btn-primary ul-btn" type="submit">Unlock fixes and book a call <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' +
+      '<span class="ul-note">Free call. Work email only. No spam, ever.</span></form></div>';
   }
   function wireUnlock(root, R) {
-    var card = $("[data-unlock]", root), form = card && $("[data-unlock-form]", card), body = $("[data-lock-body]", root);
-    if (!form || !body) return;
+    var card = $("[data-unlock]", root), form = card && $("[data-unlock-form]", card);
+    if (!form) return;
     var K = win.tpLeadKit, host = hostOf(R.url) || String(R.host || "").replace(/^www\./, "");
-    function reveal() { card.remove(); body.hidden = false; }
+    function reveal() {
+      card.remove();
+      $$("[data-lock-tab]", root).forEach(function (x) { x.remove(); });
+      $$("[data-lock-body]", root).forEach(function (b) { b.hidden = false; });
+      var wbEl = $(".wb", root); if (wbEl) wbEl.removeAttribute("data-locked");
+    }
+    /* locked tabs and phone pins send the visitor to the one form */
+    root.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-goto-unlock]"); if (!b || !card.isConnected) return;
+      e.preventDefault();
+      var t = $('[data-wb-tab="plan"]', root); if (t) t.click();
+      setTimeout(function () { card.scrollIntoView({ behavior: "smooth", block: "start" }); var n = $("#ulName", card); if (n) n.focus({ preventScroll: true }); }, 80);
+    });
     if (!K) { reveal(); return; } // the form kit didn't load: never hide the report behind a broken form
     form.addEventListener("focusout", function (e) { var r = K.rules(form); if (e.target.name && r[e.target.name] && e.target.value) K.check(form, r, e.target.name); });
     form.addEventListener("input", function (e) { if (e.target.closest(".tpd-f.bad")) { var r = K.rules(form); if (r[e.target.name]) K.check(form, r, e.target.name); } });
@@ -2400,8 +2470,12 @@
       if (bad.length) { var f = form.querySelector('[name="' + bad[0] + '"]'); if (f) f.focus(); return; }
       var hp = !!g("company_site");
       try { var l = JSON.parse(localStorage.getItem(UNLOCK_KEY) || "[]") || []; l.push(host); localStorage.setItem(UNLOCK_KEY, JSON.stringify(l.slice(-20))); } catch (x) { /* private mode */ }
+      if (!hp) { // open Calendly now, while this is still the visitor's click (pop-up blockers allow it)
+        var cal = (CFG.calendly || "https://calendly.com/nj-troopod/troopod-demo") + "?name=" + encodeURIComponent(g("name").trim()) + "&email=" + encodeURIComponent(g("email").trim().toLowerCase());
+        try { win.open(cal, "_blank", "noopener"); } catch (x) { /* blocked */ }
+      }
       reveal();
-      var pl = $(".wb-planner", root); if (pl && pl.scrollIntoView) pl.scrollIntoView({ behavior: "smooth", block: "start" });
+      var pl = $(".wb-driver", root) || $(".wb-planner", root); if (pl && pl.scrollIntoView) pl.scrollIntoView({ behavior: "smooth", block: "start" });
       if (hp) return; // bots fill the hidden field: show the report, save nothing
       var cc = g("cc"), ccLabel = form.querySelector('[name="cc"]').selectedOptions[0].textContent.slice(0, 2);
       var phone = cc === "other" ? g("phone").trim().replace(/[^\d+]/g, "").replace(/^(?!\+)/, "+") : cc + r.digits();
@@ -2415,12 +2489,12 @@
         cro_score: G.score != null ? G.score : null, speed_score: G.speed != null ? G.speed : null, search_score: null, ai_score: null,
         page_audited: R.url || "", report_url: R.slug && base ? base + "?r=" + R.slug : location.href.split("#")[0],
         page: location.href.split("#")[0], submitted_at: new Date().toISOString(), event_id: leadId, user_agent: navigator.userAgent,
-        "for": "Unlock report", lead_type: "report_unlock"
+        "for": "Book a demo (report unlock)", lead_type: "book_demo", cta: "report_unlock", monthly_revenue: (R.inputs && R.inputs.revenue) || "", goal: (R.inputs && R.inputs.goal) || ""
       }, K.attribution(), K.metaIds());
       try { if (K.SHEET) fetch(K.SHEET, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(row), keepalive: true }).catch(function () {}); } catch (x) { /* ignore */ }
-      try { if (CFG.api) fetch(String(CFG.api).replace(/\/+$/, "") + "/lead", { method: "POST", headers: { "content-type": "application/json" }, keepalive: true, body: JSON.stringify({ source: "report", name: name, email: email, website: site, interests: ["Unlock report"], scanSlug: R.slug || "", message: JSON.stringify({ phone: phone, orders: row.orders, heard_from: row.heard_from, score: row.cro_score, page: row.page_audited, event_id: leadId }) }) }).catch(function () {}); } catch (x) { /* ignore */ }
-      dl("generate_lead", { lead_source: "troocro", cta: "unlock_report", page: "troocro_report" });
-      K.fb("Lead", { content_name: "TrooCRO report" }, leadId);
+      try { if (CFG.api) fetch(String(CFG.api).replace(/\/+$/, "") + "/lead", { method: "POST", headers: { "content-type": "application/json" }, keepalive: true, body: JSON.stringify({ source: "report", name: name, email: email, website: site, interests: ["Book a demo", "Report unlock"], scanSlug: R.slug || "", message: JSON.stringify({ phone: phone, orders: row.orders, heard_from: row.heard_from, score: row.cro_score, page: row.page_audited, event_id: leadId }) }) }).catch(function () {}); } catch (x) { /* ignore */ }
+      dl("generate_lead", { lead_source: "troocro_demo", cta: "report_unlock", page: "troocro_report" });
+      K.fb("Lead", { content_name: "TrooCRO demo" }, leadId);
       K.remember(name, email); // later "Book a demo" goes straight to Calendly
     });
   }

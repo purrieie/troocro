@@ -1126,7 +1126,8 @@
     fx4.sort(byG4); sp4.sort(byG4);
     fx4.forEach(function (f, i) { f.label = String(i + 1); }); sp4.forEach(function (f, i) { f.label = "S" + (i + 1); });
     var up4 = function (a) { return a.length ? project4(Mo4, a.map(function (f) { return f.id; })).overall - b4.overall : 0; };
-    res.plan = { Mo: Mo4, base: { overall: b4.overall, cro: b4.cro, speed: b4.speed }, cro: fx4, speed: sp4, upCro: up4(fx4), upSpeed: up4(sp4),
+    var allCro = fx4.length ? project4(Mo4, fx4.map(function (f) { return f.id; })) : b4;
+    res.plan = { Mo: Mo4, base: { overall: b4.overall, cro: b4.cro, speed: b4.speed }, croAll: allCro.cro, overallAll: allCro.overall, cro: fx4, speed: sp4, upCro: up4(fx4), upSpeed: up4(sp4),
       defaultOn: fx4.concat(sp4).filter(function (f) { return f.gain > 0; }).sort(byG4).slice(0, 3).map(function (f) { return f.id; }), vit: plan.vit, est: plan.est };
     res.score = b4.overall; res.cro = b4.cro; res.speed = b4.speed; res.croW = 85; res.speedW = 15;
     res.top3 = res.plan.defaultOn.length ? { from: b4.overall, to: project4(Mo4, res.plan.defaultOn).overall } : null;
@@ -1419,7 +1420,7 @@
     function setOpen(id, fromPin) {
       open = open === id && !fromPin ? null : id;
       qa(".pl-row").forEach(function (r) { var x = r.getAttribute("data-fix") === open; r.classList.toggle("open", x); var bd = q(".pl-body", r); if (bd && !WB) bd.hidden = !x; var ob = q("[data-plan-open]", r); if (ob) ob.setAttribute("aria-expanded", x ? "true" : "false"); });
-      if (WB) { var hc = q("[data-wb-hot]"), fx = open ? Pl.cro.concat(Pl.speed).filter(function (x) { return x.id === open; })[0] : null; if (hc) { hc.hidden = !fx; if (fx) hc.innerHTML = '<span class="wb-hot-k">Pin ' + esc(fx.label) + " · " + esc(BR_NAME[fx.pillar] || (fx.kind === "speed" ? "Speed" : "CRO")) + "</span><b>" + esc(fx.t) + "</b>" + (fx.ev ? "<p>" + esc(clip(fx.ev, 220)) + "</p>" : ""); } }
+      if (WB) { var hc = q("[data-wb-hot]"), fx = open ? Pl.cro.concat(Pl.speed).filter(function (x) { return x.id === open; })[0] : null; if (hc) { hc.hidden = !fx; if (fx) hc.innerHTML = '<span class="wb-hot-k">Pin ' + esc(fx.label) + " · " + esc(BR_NAME[fx.pillar] || (fx.kind === "speed" ? "Speed" : "CRO")) + "</span><b>" + esc(fx.t) + "</b>" + (fx.ev ? "<p>" + esc(clip(fx.ev, 220)) + "</p>" : "") + (document.querySelector(".wb[data-locked]") ? '<button type="button" class="wb-hot-cta" data-goto-unlock>See the fix: book a demo</button>' : ""); } }
       qa("[data-plan-pin]").forEach(function (p) { p.classList.toggle("on", p.getAttribute("data-plan-pin") === open); });
       var hlb = q("[data-plan-hl]"), pin0 = open ? q('[data-plan-pin="' + open + '"]') : null;
       if (hlb) {

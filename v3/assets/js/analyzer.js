@@ -130,6 +130,10 @@
     /* v3: the quiz's category comes from the v3 reader, not the old keyword guess */
     S.v3cat = null; S.v3checks = null; S.v3price = null; S.siteKind = false;
     S.auditReadP = CFG.audit ? auditRead(u) : null; /* full read starts now; the quiz only needs the quick category */
+    /* the scan screen's page copy, its live read and its layout measure also start now, while the quiz is answered */
+    S.pre = { url: u, viewP: fetchView(u).then(function (v) { if (v && v.html && S.url === u) warmView(v.html); return v; }) };
+    S.pre.liveP = liveRead(u);
+    S.pre.croP = S.pre.viewP.then(function (v) { return v && v.html ? measureCro(v.html) : null; });
     /* PageSpeed needs only the link, not the quiz answers, and is often the slowest step (3 runs, up to ~80 s): start it
        now too, while the shopper answers the quiz (Jaanya, 30 Nov). The audit reuses this answer. */
     S.speedP = CFG.audit ? v3call("/audit_speed", { url: u }, 150000) : null;
@@ -928,6 +932,33 @@
       return t.replace(/\s(?:crossorigin|integrity)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi, "");
     });
   }
+  /* The copy has no scripts, so images a lazy-load script would fill in (data-src, Swisse) never appear, and "lazy"
+     images may wait. Fix them in the HTML itself so they start downloading the moment the copy is drawn. */
+  var LAZY_CSS = "<style>img.lazyload,img.lazyloading,img[class*=lazy i],img[class*=fade i]{opacity:1!important;visibility:visible!important}</style>";
+  function prepView(html) {
+    html = cssOk(html).replace(/<img\b[^>]*>/gi, function (t) {
+      var at = function (n) { var m = t.match(new RegExp("\\s" + n + "\\s*=\\s*([\"'])([^\"']*)\\1", "i")); return m ? m[2] : ""; };
+      var ds = at("data-src") || at("data-lazy-src") || at("data-original"), dss = at("data-srcset"), src = at("src");
+      if (ds && (!src || /^data:|placeholder|blank|spacer/i.test(src))) { t = t.replace(/\ssrc\s*=\s*(["'])[^"']*\1/i, ""); t = t.replace(/^<img/i, '<img src="' + ds.replace(/\{width\}/g, "800") + '"'); }
+      if (dss && !at("srcset")) t = t.replace(/^<img/i, '<img srcset="' + dss.replace(/\{width\}/g, "800") + '"');
+      if (ds) t = /\sclass\s*=\s*["']/i.test(t) ? t.replace(/\sclass\s*=\s*(["'])/i, ' class=$1lazyloaded ') : t.replace(/^<img/i, '<img class="lazyloaded"');
+      return t.replace(/\sloading\s*=\s*(["']?)lazy\1/i, "");
+    });
+    /* themes mark the page "no-js" and a first script swaps it to "js"; without that swap they hide the gallery */
+    html = html.replace(/(<html\b[^>]*\bclass\s*=\s*["'][^"']*)\bno-js\b/i, "$1js");
+    var hm = /<\/head>/i.exec(html);
+    return hm ? html.slice(0, hm.index) + LAZY_CSS + html.slice(hm.index) : LAZY_CSS + html;
+  }
+  /* Started when the link is entered: the copy is fetched and drawn once in a hidden frame while the shopper answers
+     the quiz, so its images are already downloaded when the scan screen opens (Jaanya, 30 Nov). */
+  function warmView(html) {
+    try {
+      var fr = doc.createElement("iframe"); fr.setAttribute("sandbox", "allow-same-origin"); fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
+      fr.style.cssText = "position:fixed;left:0;top:0;width:390px;height:844px;border:0;opacity:0;pointer-events:none;z-index:-1";
+      fr.srcdoc = prepView(html); doc.body.appendChild(fr);
+      setTimeout(function () { try { fr.parentNode && fr.parentNode.removeChild(fr); } catch (e) { /* gone */ } }, 30000);
+    } catch (e) { /* only a head start */ }
+  }
   function mountReal(v, p) {
     var view = $(".ag-view"), pg = $("[data-ag-page]"); if (!view || !pg) return;
     view.style.height = ""; /* a height set for a phone-sized screen on an earlier scan */
@@ -951,7 +982,7 @@
     fr.setAttribute("tabindex", "-1");
     fr.className = "ag-frame";
     fr.style.width = vw + "px"; fr.style.height = Math.ceil(H2 / scale) + "px"; fr.style.transform = "scale(" + scale + ")";
-    fr.srcdoc = cssOk(v.html);
+    fr.srcdoc = prepView(v.html);
     var holder = doc.createElement("div"); holder.className = "ag-real" + (desk ? "" : " is-phone");
     if (desk) holder.appendChild(fr);
     else {
@@ -973,7 +1004,21 @@
         if (dss && !im.getAttribute("srcset")) im.setAttribute("srcset", dss.replace(/\{width\}/g, "800"));
         im.removeAttribute("loading");
       });
-      setTimeout(function () {
+      /* themes fade product photos in with a script (Ripped Up: the gallery frame stays at opacity 0); a big image's
+         hidden frame is shown here, as that script would */
+      $$("img", d).forEach(function (im) {
+        try {
+          var r = im.getBoundingClientRect(); if (r.width < 120 || r.top > 2600) return;
+          for (var a = im, k = 0; a && a !== d.body && k < 7; a = a.parentElement, k++) { var cs = w.getComputedStyle(a); if (cs.opacity === "0") a.style.setProperty("opacity", "1", "important"); if (cs.visibility === "hidden") a.style.setProperty("visibility", "visible", "important"); }
+        } catch (e) { /* skip */ }
+      });
+      /* the agents start once the first screen's images are in (up to 5 s; instant when warmed during the quiz) */
+      var t0w = Date.now(), wait = function (go) {
+        var pend = $$("img", d).filter(function (im) { try { var r = im.getBoundingClientRect(); return r.top < 900 && r.bottom > 0 && r.width > 40 && !im.complete; } catch (e) { return false; } });
+        if (!pend.length || Date.now() - t0w > 5000) return go();
+        setTimeout(function () { wait(go); }, 250);
+      };
+      wait(function () { setTimeout(function () {
         var text = (d.body.innerText || "").replace(/\s+/g, " ").length;
         var els = findRegions(d, w);
         if (text < 250 || (!els.title && !els.cta)) { holder.remove(); viewDone(false); return; }
@@ -983,7 +1028,7 @@
         $(".ag-canvas").classList.add("is-real");
         addFeed("act", "Loaded your live page", "Drawn without its scripts, so nothing on your store runs or changes", "", "reader");
         viewDone(true);
-      }, 700);
+      }, 300); });
     }
     fr.addEventListener("load", ready);
     setTimeout(ready, 6000);
@@ -1394,6 +1439,10 @@
       }
     }
     if (j.step === "report" && last.step !== "report") addFeed("act", "Second read on the biggest problems", "Each one is re-checked on desktop and in the store data before it is listed", "", "plan");
+    /* the report step's live notes (the Planner's longest wait), one feed line each, and the Planner's status line */
+    var nn = j.notes || [], seen = (last.notes || []).length;
+    nn.slice(seen).forEach(function (m) { addFeed("act", m, "", "", "plan"); });
+    if (nn.length > seen) try { setAgent("plan", null, nn[nn.length - 1]); } catch (e) { /* status only */ }
   }
   function startAudit(r) {
     var I = S.inputs || {};
@@ -1582,10 +1631,11 @@
     S.running = true; S.psi = null; S.comps = []; S.report = null; S.saved = false; S.saveState = ""; feedN = 0;
     var cv0 = $("[data-ag-canvas]"); if (cv0) cv0.classList.toggle("is-phone", !(S.inputs && S.inputs.device === "Desktop"));
     show("scan");
-    S.viewP = fetchView(S.url);
-    S.liveP = liveRead(S.url);
+    var pre = S.pre && S.pre.url === S.url ? S.pre : null; S.pre = null;
+    S.viewP = pre ? pre.viewP : fetchView(S.url);
+    S.liveP = pre ? pre.liveP : liveRead(S.url);
     S.viewReady = new Promise(function (res) { S._viewRes = res; });
-    S.croP = S.viewP.then(function (v) { return v && v.html ? measureCro(v.html) : null; });
+    S.croP = pre ? pre.croP : S.viewP.then(function (v) { return v && v.html ? measureCro(v.html) : null; });
     S.sideTxt = ""; S.sideMain = "";
     /* Page audit: the audit already measures PageSpeed (3 runs, started when the link was entered), so the scan's Speed
        agent shows that answer instead of running a second PageSpeed check from the browser, which held the report back
@@ -2415,7 +2465,7 @@
       var fr = doc.createElement("iframe"), done = false;
       fr.setAttribute("sandbox", "allow-same-origin"); fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
       fr.style.cssText = "position:absolute;left:-10000px;top:0;width:390px;height:844px;border:0;visibility:hidden;pointer-events:none";
-      fr.srcdoc = cssOk(html); doc.body.appendChild(fr);
+      fr.srcdoc = prepView(html); doc.body.appendChild(fr);
       function finish(x) { if (done) return; done = true; try { fr.remove(); } catch (e) { /* gone */ } res(x); }
       var started = false;
       /* Image-heavy pages can take a long time to fire "load"; measure at load or 6s after the document is parsed, whichever comes first. */
@@ -3557,7 +3607,8 @@
     var LAB = { read: "Reading the page in a real browser", checks: "Checking the page", report: "Second read on the biggest problems" };
     followJob(id, function (j) {
       if (j.url && !S.host) { S.url = j.url; S.host = hostOf(j.url); $("[data-s-host]").textContent = S.host; }
-      if (LAB[j.step]) stage("open", "run", LAB[j.step] + ". This runs on our server, so you can close this tab and come back to this link.");
+      var lastNote = j.step === "report" && (j.notes || []).length ? j.notes[j.notes.length - 1] : "";
+      if (LAB[j.step]) stage("open", "run", (lastNote || LAB[j.step]) + ". This runs on our server, so you can close this tab and come back to this link.");
     }).then(function (A) { openReport({ audit: A }, { mode: "live" }); });
   }
   function loadShared(slug) {

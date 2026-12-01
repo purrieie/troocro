@@ -24,7 +24,11 @@
   var CUR_SYM = { INR: "₹", USD: "$", GBP: "£", EUR: "€", AUD: "A$", CAD: "C$", SGD: "S$", AED: "AED ", NZD: "NZ$" };
   function rupees(cur) { return !cur || cur === "INR" || cur === "unknown"; }
   function money(n, cur) { return rupees(cur) ? inr(n) : (CUR_SYM[cur] || cur + " ") + Math.round(n).toLocaleString("en-GB"); }
-  function sleep(ms) { return new Promise(function (r) { setTimeout(r, reduced ? Math.min(ms, 80) : ms); }); }
+  /* v14.46: pauses of 2.5 s or less are animation beats; when the audit is ready and the tab was in the background
+     (ffOn) they end at once. Longer sleeps are timeouts in races and keep their full length. */
+  var PAUSES = [];
+  function sleep(ms) { if (ms <= 2500 && FF.on) return Promise.resolve(); return new Promise(function (r) { var t = setTimeout(done, reduced ? Math.min(ms, 80) : ms); function done() { clearTimeout(t); var i = PAUSES.indexOf(done); if (i >= 0) PAUSES.splice(i, 1); r(); } if (ms <= 2500) PAUSES.push(done); }); }
+  var FF = { on: false, done: false };
   function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return String(u || "").replace(/^www\./, ""); } }
   function dec(s) {
     return String(s == null ? "" : s).replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp|#39);/gi, function (m, e) {
@@ -1110,11 +1114,15 @@
     return new Promise(function (res) {
       if (!pl || !RV) return res();
       if (!pl.dur) { if (pl.to !== pl.from) RV.win.scrollTo(0, pl.to); placePins(); return res(); }
-      var w = RV.win, t0 = performance.now();
+      var w = RV.win, t0 = performance.now(), over = false;
+      function fin() { if (over) return; over = true; CAM.cur = null; w.scrollTo(0, pl.to); placePins(); res(); }
+      if (FF.on) return fin();
+      CAM.cur = fin;
       (function step(now) {
+        if (over) return;
         var k = Math.min(1, (now - t0) / pl.dur);
         w.scrollTo(0, pl.from + (pl.to - pl.from) * easeIO(k)); placePins();
-        if (k < 1) win.requestAnimationFrame(step); else res();
+        if (k < 1 && !FF.on) win.requestAnimationFrame(step); else fin();
       })(t0);
     });
   }
@@ -1444,6 +1452,20 @@
     nn.slice(seen).forEach(function (m) { addFeed("act", m, "", "", "plan"); });
     if (nn.length > seen) try { setAgent("plan", null, nn[nn.length - 1]); } catch (e) { /* status only */ }
   }
+  /* v14.46: a tab in the background draws no frames and runs its timers once a minute, so the agents' show stopped
+     mid-scan and a finished audit looked "still running" (NJ, 1 Dec: two runs left in other tabs for 45 minutes).
+     Once the audit is ready, a hidden tab, or one that comes back to the front, skips the rest of the show. */
+  function ffOn() {
+    if (FF.on || !S.running) return;
+    FF.on = true;
+    if (CAM.cur) CAM.cur();
+    PAUSES.slice().forEach(function (f) { f(); });
+  }
+  function auditReady(p) {
+    Promise.resolve(p).then(function () { FF.done = true; if (doc.hidden) ffOn(); }, function () { FF.done = true; if (doc.hidden) ffOn(); });
+    return p;
+  }
+  doc.addEventListener("visibilitychange", function () { if (!doc.hidden && FF.done) ffOn(); });
   function startAudit(r) {
     var I = S.inputs || {};
     if (CFG.bgRuns === false) return startAuditTab(r);
@@ -1453,7 +1475,7 @@
       if (S.running) addFeed("info", "Running on our server", "You can close this tab: this page's link opens the report when it is ready", "", "plan");
       return followJob(st.job, jobFeed);
     });
-    return S.auditP;
+    return auditReady(S.auditP);
   }
   function startAuditTab(r) {
     var I = S.inputs || {};
@@ -1475,7 +1497,7 @@
         return v3call("/audit_report", { url: url, category: cat, device: I.device, traffic: I.trafficA, personas: I.personas }, 175000).then(function (d) { return d && d.report ? d.report : { failed: S.v3Err || "The report did not finish." }; });
       });
     });
-    return S.auditP;
+    return auditReady(S.auditP);
   }
   function growthAfterScan(r) {
     var gx = S.gx; if (!gx || !win.TrooGrowth) return;
@@ -1628,7 +1650,7 @@
 
   async function runScan() {
     if (S.running) return;
-    S.running = true; S.psi = null; S.comps = []; S.report = null; S.saved = false; S.saveState = ""; feedN = 0;
+    FF.on = false; FF.done = false; PAUSES.length = 0; S.running = true; S.psi = null; S.comps = []; S.report = null; S.saved = false; S.saveState = ""; feedN = 0;
     var cv0 = $("[data-ag-canvas]"); if (cv0) cv0.classList.toggle("is-phone", !(S.inputs && S.inputs.device === "Desktop"));
     show("scan");
     var pre = S.pre && S.pre.url === S.url ? S.pre : null; S.pre = null;

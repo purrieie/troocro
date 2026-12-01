@@ -768,6 +768,8 @@ details[open] > summary .chev::before { transform: rotate(-135deg); top: 7px; }
 .ag-shot { position: absolute; top: 0; left: 0; width: 100%; height: auto; pointer-events: none; opacity: 0; transition: opacity .5s; will-change: transform; }
 .ag-shot.on { opacity: 1; }
 .ag-page.hide { opacity: 0; transition: opacity 0.4s; }
+/* v14.47: the real phone render shown on its own: highlight boxes would sit at the hidden placeholder's spots */
+.ag-canvas.shot-only .ag-box { display: none; }
 .ag-canvas.is-real .ag-view { background: #0D0D11; }
 /* phone first: a real phone (390 x 844 screen in a bezel with a notch), the agents' rail beside it, no window chrome */
 .ag-canvas.is-phone { border: 0; background: transparent; box-shadow: none; overflow: visible; }

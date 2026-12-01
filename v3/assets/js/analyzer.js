@@ -999,8 +999,8 @@
     function ready() {
       if (done) return; done = true;
       var d, w;
-      try { d = fr.contentDocument; w = fr.contentWindow; } catch (e) { holder.remove(); viewDone(false); return; }
-      if (!d || !d.body) { holder.remove(); viewDone(false); return; }
+      try { d = fr.contentDocument; w = fr.contentWindow; } catch (e) { holder.remove(); viewDone(false); shotOnly(); return; }
+      if (!d || !d.body) { holder.remove(); viewDone(false); shotOnly(); return; }
       $$("img", d).forEach(function (im) {
         var ds = im.getAttribute("data-src") || im.getAttribute("data-lazy-src") || im.getAttribute("data-original");
         var dss = im.getAttribute("data-srcset");
@@ -1025,7 +1025,7 @@
       wait(function () { setTimeout(function () {
         var text = (d.body.innerText || "").replace(/\s+/g, " ").length;
         var els = findRegions(d, w);
-        if (text < 250 || (!els.title && !els.cta)) { holder.remove(); viewDone(false); return; }
+        if (text < 250 || (!els.title && !els.cta) || (!desk && copyBroken(d, w))) { holder.remove(); viewDone(false); shotOnly(); return; }
         RV = { frame: fr, doc: d, win: w, scale: scale, els: els, H: H2, pins: [], ox: ox, oy: oy, phone: !desk };
         if (!desk) realShot(holder);
         holder.classList.add("on"); pg.classList.add("hide");
@@ -1036,6 +1036,59 @@
     }
     fr.addEventListener("load", ready);
     setTimeout(ready, 6000);
+  }
+  /* v14.47: some stores build the page with scripts, so the copy drawn without them is not the page (Noise, 1 Dec: an
+     SEO layer with all 52 photos stacked in one column and no header; Wellbeing Nutrition: a blank screen with a
+     spinner). Measured on 17 recent product pages: only those two tripped either test. */
+  function copyBroken(d, w) {
+    try {
+      var hit = 0, n = 0, x, y, e, t, bg;
+      for (y = 20; y < 844; y += 30) for (x = 15; x < 390; x += 30) {
+        n++; e = d.elementFromPoint(x, y); if (!e) continue; t = String(e.tagName).toUpperCase();
+        if (/^(IMG|SVG|VIDEO|PICTURE|BUTTON|INPUT|CANVAS)$/.test(t)) { hit++; continue; }
+        if ([].some.call(e.childNodes, function (c) { return c.nodeType === 3 && c.textContent.trim().length > 1; })) { hit++; continue; }
+        bg = w.getComputedStyle(e).backgroundImage; if (bg && bg !== "none") hit++;
+      }
+      if (hit / n < 0.08) return "blank";
+      var col = 0;
+      [].forEach.call(d.images, function (im) {
+        var r = im.getBoundingClientRect(); if (r.width < 150) return;
+        var p = im.closest("div,ul,section"); if (!p) return;
+        var tops = [].filter.call(p.querySelectorAll("img"), function (j) { var q = j.getBoundingClientRect(); return q.width >= 150 && Math.abs(q.left - r.left) < 5; })
+          .map(function (j) { return j.getBoundingClientRect().top; }).sort(function (a, b) { return a - b; });
+        var stack = 1; for (var k = 1; k < tops.length; k++) if (tops[k] - tops[k - 1] > 100) stack++;
+        if (stack > col) col = stack;
+      });
+      return col >= 6 ? "stacked" : "";
+    } catch (err) { return ""; }
+  }
+  /* when there is no usable copy, the page reader's real phone render is shown in the phone on its own (no highlights:
+     their positions come from the copy) as soon as it arrives */
+  function shotOnly() {
+    if ((S.inputs && S.inputs.device === "Desktop") || S._shotOnly) return;
+    S._shotOnly = true;
+    Promise.resolve(S.auditReadP).then(function (rd) {
+      var src = rd && rd.ok && rd.shot, view = $(".ag-view"), pg = $("[data-ag-page]");
+      if (!S.running || RV || !view || !pg || typeof src !== "string" || !/^data:image\//.test(src)) return;
+      view.style.height = "";
+      var BZ = 11, W = view.clientWidth - 70, H = view.clientHeight, scale;
+      if (win.innerWidth < 600) { W = view.clientWidth; scale = Math.min((W - 2 * BZ - 8) / 390, 1); H = Math.round(844 * scale) + 2 * BZ + 12; view.style.height = H + "px"; }
+      else scale = Math.min((H - 2 * BZ - 12) / 844, (W - 2 * BZ - 8) / 390, 1);
+      var sw = Math.round(390 * scale), sh = Math.round(844 * scale);
+      var ox = Math.max(0, Math.round((W - sw - 2 * BZ) / 2)) + BZ, oy = Math.max(0, Math.round((H - sh - 2 * BZ) / 2)) + BZ;
+      var holder = doc.createElement("div"); holder.className = "ag-real is-phone";
+      holder.style.left = (ox - BZ) + "px"; holder.style.top = (oy - BZ) + "px"; holder.style.right = "auto"; holder.style.bottom = "auto";
+      holder.style.width = (sw + 2 * BZ) + "px"; holder.style.height = (sh + 2 * BZ) + "px";
+      var scr = doc.createElement("div"); scr.className = "ag-screen"; scr.style.width = sw + "px"; scr.style.height = sh + "px"; holder.appendChild(scr);
+      var im = new Image(); im.alt = ""; im.className = "ag-shot";
+      im.onload = function () {
+        if (!S.running || RV) return;
+        scr.appendChild(im); view.insertBefore(holder, pg);
+        setTimeout(function () { holder.classList.add("on"); im.classList.add("on"); pg.classList.add("hide"); $(".ag-canvas").classList.add("is-real", "shot-only"); }, 30);
+        addFeed("act", "Showing the real phone render", "Your store draws this page with scripts, so the copy drawn without them was not faithful", "", "reader");
+      };
+      im.src = src;
+    }, function () {});
   }
   /* The copy above is drawn without the store's scripts, so anything a script adds (review stars and counts, offer
      badges) is missing. When the page reader's real phone render arrives (a browser that ran the scripts and waited
@@ -1650,7 +1703,7 @@
 
   async function runScan() {
     if (S.running) return;
-    FF.on = false; FF.done = false; PAUSES.length = 0; S.running = true; S.psi = null; S.comps = []; S.report = null; S.saved = false; S.saveState = ""; feedN = 0;
+    FF.on = false; FF.done = false; PAUSES.length = 0; S._shotOnly = false; S.running = true; S.psi = null; S.comps = []; S.report = null; S.saved = false; S.saveState = ""; feedN = 0;
     var cv0 = $("[data-ag-canvas]"); if (cv0) cv0.classList.toggle("is-phone", !(S.inputs && S.inputs.device === "Desktop"));
     show("scan");
     var pre = S.pre && S.pre.url === S.url ? S.pre : null; S.pre = null;
@@ -1668,7 +1721,7 @@
     S.sideP = Promise.resolve(null);
     buildStages();
     warmStart();
-    S.viewP.then(function (v) { if (v && v.html && S.running) mountReal(v); else viewDone(false); });
+    S.viewP.then(function (v) { if (v && v.html && S.running) mountReal(v); else { viewDone(false); shotOnly(); } });
     S.liveP.then(function (L) {
       if (!S.running) return;
       if (L && L.ok) addFeed("act", "Ran your page's own scripts in a sealed copy", "Read what the store draws with JavaScript" + (L.rv && L.rv.count ? ": " + L.rv.count.toLocaleString("en-IN") + " reviews" + (L.rv.rating ? " at " + L.rv.rating + "★" : "") : ""), "", "reader");

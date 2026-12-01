@@ -1022,17 +1022,24 @@
         if (!pend.length || Date.now() - t0w > 5000) return go();
         setTimeout(function () { wait(go); }, 250);
       };
-      wait(function () { setTimeout(function () {
+      /* v14.48: a page that fades in looks blank for a moment after load (Durex Buzzy Rabbit, 1 Dec: rejected at 0 s,
+         fine at 1.5 s), so a blank first screen is looked at again for up to 3 s before the copy is set aside */
+      var settled = function (go, tries) {
+        var why = desk ? "" : copyBroken(d, w);
+        if (why === "blank" && tries < 6) return setTimeout(function () { settled(go, tries + 1); }, 500);
+        go(why);
+      };
+      wait(function () { setTimeout(function () { settled(function (broken) {
         var text = (d.body.innerText || "").replace(/\s+/g, " ").length;
         var els = findRegions(d, w);
-        if (text < 250 || (!els.title && !els.cta) || (!desk && copyBroken(d, w))) { holder.remove(); viewDone(false); shotOnly(); return; }
+        if (text < 250 || (!els.title && !els.cta) || broken) { holder.remove(); viewDone(false); shotOnly(); return; }
         RV = { frame: fr, doc: d, win: w, scale: scale, els: els, H: H2, pins: [], ox: ox, oy: oy, phone: !desk };
         if (!desk) realShot(holder);
         holder.classList.add("on"); pg.classList.add("hide");
         $(".ag-canvas").classList.add("is-real");
         addFeed("act", "Loaded your live page", "Drawn without its scripts, so nothing on your store runs or changes", "", "reader");
         viewDone(true);
-      }, 300); });
+      }, 0); }, 300); });
     }
     fr.addEventListener("load", ready);
     setTimeout(ready, 6000);

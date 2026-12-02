@@ -1010,11 +1010,32 @@
       });
       /* themes fade product photos in with a script (Ripped Up: the gallery frame stays at opacity 0); a big image's
          hidden frame is shown here, as that script would */
+      /* v14.49: not inside a pop-up, lightbox, drawer or other overlay: those are hidden on purpose until a tap opens
+         them (mybombae, 2 Dec: the photo lightbox was shown over the whole page, a white screen with one big photo) */
+      var OVL = /modal|lightbox|popup|pop-up|drawer|overlay|zoom|pswp|quick-?view|(^|[\s_-])lb($|[\s_-])/i;
+      var inOverlay = function (im) {
+        for (var a = im.parentElement; a && a !== d.body; a = a.parentElement) {
+          if (a.getAttribute("aria-hidden") === "true" || a.getAttribute("aria-modal") === "true" || a.getAttribute("role") === "dialog" || a.tagName === "DIALOG") return true;
+          if (OVL.test(String(a.className && a.className.baseVal !== undefined ? a.className.baseVal : a.className || "") + " " + (a.id || ""))) return true;
+          try { if (w.getComputedStyle(a).position === "fixed") return true; } catch (e) { /* keep going */ }
+        }
+        return false;
+      };
       $$("img", d).forEach(function (im) {
         try {
-          var r = im.getBoundingClientRect(); if (r.width < 120 || r.top > 2600) return;
+          var r = im.getBoundingClientRect(); if (r.width < 120 || r.top > 2600 || inOverlay(im)) return;
           for (var a = im, k = 0; a && a !== d.body && k < 7; a = a.parentElement, k++) { var cs = w.getComputedStyle(a); if (cs.opacity === "0") a.style.setProperty("opacity", "1", "important"); if (cs.visibility === "hidden") a.style.setProperty("visibility", "visible", "important"); }
         } catch (e) { /* skip */ }
+      });
+      /* v14.49: a full-screen layer with next to no text is a page-transition cover, a loader or an empty backdrop that a
+         script would take away on load (Bella Vita, 2 Dec: a white "transition-cover" over the whole page, which taps go
+         through, so the blank check did not see it). Hidden in the copy. */
+      $$("body *", d).forEach(function (e) {
+        try {
+          var cs = w.getComputedStyle(e); if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return;
+          var vw = w.innerWidth || 390, vh = w.innerHeight || 844, r = e.getBoundingClientRect(), area = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+          if (area > vw * vh * 0.5 && String(e.innerText || "").replace(/\s+/g, " ").trim().length < 150) e.style.setProperty("display", "none", "important");
+        } catch (err) { /* skip */ }
       });
       /* the agents start once the first screen's images are in (up to 5 s; instant when warmed during the quiz) */
       var t0w = Date.now(), wait = function (go) {

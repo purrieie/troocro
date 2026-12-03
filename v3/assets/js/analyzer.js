@@ -174,7 +174,9 @@
     { id: "category", title: "What do you sell?", sub: "It picks the checks for your category.", cols: 3, opts: CATS.map(function (c) { return [c, c]; }).concat([["Other", "Others: fintech, healthtech, agencies, services"]]) },
     { id: "device", title: "Where do most shoppers buy?", sub: "We read the page phone first unless you say otherwise.", cols: 2, opts: [["Phone", "Phone"], ["Desktop", "Desktop"], ["Both", "Both"], ["Not sure", "Not sure"]] },
     { id: "trafficA", title: "Where do most visitors come from?", sub: "Visitors from paid ads need more convincing, so their doubts rank higher.", cols: 2, opts: [["paid", "Mostly paid ads"], ["search", "Mostly search"], ["social", "Mostly social or influencer"], ["email", "Mostly email or WhatsApp"], ["direct", "Mostly direct"], ["unsure", "Not sure"]] },
-    { id: "buyers", title: "Who mainly buys this?", sub: "Pick up to two, or Not sure. Their doubts decide which changes come first.", cols: 1, multi: 2, opts: [] }
+    { id: "buyers", title: "Who mainly buys this?", sub: "Pick up to two, or Not sure. Their doubts decide which changes come first.", cols: 1, multi: 2, opts: [] },
+    /* v14.50: competitor analysis (NJ, 3 Dec): your picks go first, AI fills the rest up to 3 */
+    { id: "competitors", title: "Who do shoppers compare you with?", sub: "Optional. Paste up to two competitor product pages or stores. We find the rest and compare you on the same six buyer questions.", type: "comp" }
   ];
   /* the category arrived after the quiz moved on: fill it in, and swap a fallback buyer list for the right one */
   function lateCategory() {
@@ -1550,7 +1552,7 @@
   function startAudit(r) {
     var I = S.inputs || {};
     if (CFG.bgRuns === false) return startAuditTab(r);
-    S.auditP = v3call("/audit_start", { url: S.url, category: I.category || undefined, device: I.device, traffic: I.trafficA, personas: I.personas, goal: I.goal }, 30000).then(function (st) {
+    S.auditP = v3call("/audit_start", { url: S.url, category: I.category || undefined, device: I.device, traffic: I.trafficA, personas: I.personas, goal: I.goal, competitors: I.competitors || [] }, 30000).then(function (st) {
       if (!st || !st.job) return startAuditTab(r);
       S.jobId = st.job; setQuery("run=" + encodeURIComponent(st.job));
       if (S.running) addFeed("info", "Running on our server", "You can close this tab: this page's link opens the report when it is ready", "", "plan");
@@ -3672,6 +3674,7 @@
     S.mode = opts.mode || "live";
     var root = $("[data-report]");
     if (R && R.audit && win.TrooAudit) {
+      if (!R.audit.failed && !R.audit.competitors_input) R.audit.competitors_input = (S.inputs && S.inputs.competitors) || [];
       root.innerHTML = R.audit.failed ? win.TrooAudit.failed(R.audit.failed) : win.TrooAudit.render(R.audit);
       win.TrooAudit.wire(root, function () { win.location.href = win.location.pathname; });
       show("report"); doc.title = "TrooCRO page audit: " + S.host;

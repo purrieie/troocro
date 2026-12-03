@@ -581,3 +581,15 @@ body.an-app a, body.an-app button, body.an-app [role="tab"] { -webkit-tap-highli
 }
 @media (max-width: 420px) { .rx-dgrid { grid-template-columns: 1fr; } }
 .rx-fb[hidden], .rx-clist[hidden], .rx-dgrid[hidden], .rx-fl[hidden], .rx-jump[hidden], .rx-ffoot .rx-btn[hidden] { display: none; }
+
+/* v3.3: six buyer questions */
+.rx-qgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.rx-q { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border: 1px solid #1E1E23; border-top: 3px solid #3A3A42; border-radius: 14px; background: #0E0E11; min-width: 0; }
+.rx-q.q-ok { border-top-color: #4ADE80; } .rx-q.q-mid { border-top-color: #E8B04B; } .rx-q.q-bad { border-top-color: #F87171; }
+.rx-q .rx-ch b { font-size: 15px; font-weight: 600; color: #F4F4F5; }
+.rx-qgap { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.rx-qgap li { font-size: 13px; line-height: 1.4; color: #D4D4D8; }
+.rx-qp { display: inline-block; min-width: 24px; margin-right: 6px; font: 600 10.5px/1.6 var(--f-sans); color: #9A9AA3; border: 1px solid #2A2A30; border-radius: 6px; text-align: center; }
+.rx-qai { font-style: normal; font-size: 10.5px; color: #A99CF8; }
+.rx-qok { margin: 0; font-size: 12.5px; line-height: 1.45; color: #A7F3C0; }
+.rx-qn { margin: auto 0 0; font-size: 11.5px; color: #71717A; font-variant-numeric: tabular-nums; }

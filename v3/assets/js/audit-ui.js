@@ -25,7 +25,7 @@
     var des = u.average == null ? ["none", "Not scored"] : [tone(u.label), u.average.toFixed(1) + " / 5"];
     var spd = s.score == null ? ["none", "Not measured"] : [s.score >= 90 ? "ok" : s.score >= 50 ? "mid" : "bad", s.score + " / 100"];
     return '<div class="rx-tabrow"><div class="rx-tabs" role="tablist" aria-label="Audit sections">' + tab("cro", "CRO", cro[0], cro[1]) + tab("design", "Design", des[0], des[1]) + tab("speed", "Speed", spd[0], spd[1]) + "</div>" +
-      '<nav class="rx-jump" data-au-jump aria-label="Jump to">' + [["rx-questions", "Six questions"], ["rx-fix", "Fix first"], ["rx-doubts", "Buyer doubts"], ["rx-findings", "All findings"], ["rx-coverage", "Coverage"]].map(function (j) { return '<button type="button" data-au-to="' + j[0] + '">' + j[1] + "</button>"; }).join("") + "</nav></div>";
+      '<nav class="rx-jump" data-au-jump aria-label="Jump to">' + [["rx-fix", "Fix first"], ["rx-doubts", "Buyer doubts"], ["rx-findings", "All findings"], ["rx-coverage", "Coverage"]].map(function (j) { return '<button type="button" data-au-to="' + j[0] + '">' + j[1] + "</button>"; }).join("") + "</nav></div>";
   }
 
   /* ---------------- CRO tab (layout from "CRO tab v2", 30 Nov) ----------------
@@ -43,7 +43,6 @@
       ((B.personas || []).length > 1 ? '<p class="rx-m">Also: ' + B.personas.slice(1).map(function (q) { return esc(q.label); }).join(", ") + "</p>" : "") +
       (R.buyers_ai && !R.buyers_ai.fits ? '<div class="rx-aibuy"><em class="rx-aitag bad">AI: these buyers don’t fit this product</em>' + (R.buyers_ai.reason ? '<p class="rx-m rx-aiwhy">' + esc(R.buyers_ai.reason) + "</p>" : "") + ((R.buyers_ai.suggested || []).length ? '<p class="rx-m">Likely buyers: ' + R.buyers_ai.suggested.map(function (q) { return "<b>" + esc(q.label) + "</b> (" + esc(q.worry) + ")"; }).join("; ") + "</p>" : "") + "</div>" : "") + "</article></div>";
     var first = (p0 && p0.label.toLowerCase()) || "a first-time shopper";
-    x += questionsSec(R.questions);
     x += '<section class="rx-sec" id="rx-fix">' + head("Fix first", "Ranked by how much each one likely blocks a sale for " + esc(first) + ".") + changes(R.changes || []) + "</section>";
     if (miss.length || part.length) x += doubtsSec(miss, part);
     if (B.worries && B.worries.length) x += '<section class="rx-sec">' + head("What reviewers ask about") + '<article class="rx-card rx-list">' + B.worries.slice(0, 6).map(function (w) { return '<div class="rx-li"><i class="b-mid"></i><div><b>' + esc(w.worry) + "</b><span>" + w.mentions + " review" + (w.mentions > 1 ? "s" : "") + "</span></div></div>"; }).join("") + "</article></section>";
@@ -54,21 +53,6 @@
   var IMP = { High: ["bad", 0, "P0"], Medium: ["mid", 1, "P1"], Lower: ["none", 2, "P2"] };
   var CHK = { confirmed: "Double-checked: a second, separate check agreed", unconfirmed: "The second check couldn’t confirm this", disagreed: "The second check disagreed", single: "Checked once" };
   var SHOW = 7;
-  /* v5.12: the six questions every product page must answer (NJ, 3 Dec). Each shows whether the page answers it,
-     the top gaps behind it and, when answered, the page words that prove it. */
-  function questionsSec(Q) {
-    if (!Q || !Q.length) return "";
-    var ST = { answered: ["ok", "Answered"], partly: ["mid", "Mostly answered"], weak: ["mid", "Weak"], missing: ["bad", "Not answered"], not_checked: ["none", "Not checked"] };
-    var open = Q.filter(function (q) { return q.status === "missing" || q.status === "weak"; }).length;
-    return '<section class="rx-sec" id="rx-questions">' + head("Six buyer questions", open ? open + " of 6 are not answered well on this page." : "The page answers every buyer question.") +
-      '<div class="rx-qgrid">' + Q.map(function (q) {
-        var st = ST[q.status] || ST.not_checked;
-        return '<article class="rx-q q-' + st[0] + '"><div class="rx-ch"><b>' + esc(q.label) + "</b>" + pill(st[0], st[1]) + '</div><p class="rx-m">' + esc(q.ask) + "</p>" +
-          ((q.gaps || []).length ? '<ul class="rx-qgap">' + q.gaps.map(function (g) { return "<li>" + (g.p ? '<span class="rx-qp">' + esc(g.p) + "</span>" : "") + esc(g.name) + (g.from === "ai" ? ' <em class="rx-qai">AI</em>' : "") + "</li>"; }).join("") + "</ul>" : "") +
-          (q.proof && !(q.gaps || []).length ? '<p class="rx-qok">"' + esc(q.proof.quote) + '"</p>' : "") +
-          '<p class="rx-qn">' + q.passed + " passed · " + q.failed + " to fix</p></article>";
-      }).join("") + "</div></section>";
-  }
   function doubtsSec(miss, part) {
     var card = function (b, t) { return '<div class="rx-dq b-' + t + '"><b>' + esc(b.name) + "</b>" + (b.question ? "<span>" + esc(b.question) + "</span>" : "") + "</div>"; };
     var k0 = miss.length ? "miss" : "part";

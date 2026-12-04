@@ -605,3 +605,4 @@ body.an-app a, body.an-app button, body.an-app [role="tab"] { -webkit-tap-highli
 .rx-impv { font-size: 14px; font-weight: 600; color: #EDE9FF; }
 .rx-improw .rx-src { flex: 1 1 100%; padding-left: 32px; font-size: 12px; color: #9A9AA3; }
 .rx-liftchip { font-style: normal; font-size: 12px; font-weight: 500; color: #EDE9FF; border: 1px solid #3A3260; background: #1A1730; padding: 2px 8px; border-radius: 999px; margin-left: 6px; white-space: nowrap; }
+.rx-tier.c { color: #D4D4D8; border: 1px solid #2A2A30; background: #18181B; }

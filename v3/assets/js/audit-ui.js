@@ -107,7 +107,7 @@
       }).join("") + "</div></section>";
   }
   /* v5.12: projected lift, only where there is proof (our client work or research), with its source */
-  var LIFT_TAG = { "Our client work": "p", "Research": "s" };
+  var LIFT_TAG = { "Our client work": "p", "Research": "s", "Vendor case study": "c" };
   function liftTags(label) { return String(label || "").split(" + ").map(function (t) { return '<em class="rx-tier ' + (LIFT_TAG[t] || "s") + '">' + esc(t) + "</em>"; }).join(""); }
   function lift(L) {
     if (!L || !L.shown) return "";

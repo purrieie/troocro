@@ -43,7 +43,7 @@
       ((B.personas || []).length > 1 ? '<p class="rx-m">Also: ' + B.personas.slice(1).map(function (q) { return esc(q.label); }).join(", ") + "</p>" : "") +
       (R.buyers_ai && !R.buyers_ai.fits ? '<div class="rx-aibuy"><em class="rx-aitag bad">AI: these buyers don’t fit this product</em>' + (R.buyers_ai.reason ? '<p class="rx-m rx-aiwhy">' + esc(R.buyers_ai.reason) + "</p>" : "") + ((R.buyers_ai.suggested || []).length ? '<p class="rx-m">Likely buyers: ' + R.buyers_ai.suggested.map(function (q) { return "<b>" + esc(q.label) + "</b> (" + esc(q.worry) + ")"; }).join("; ") + "</p>" : "") + "</div>" : "") + "</article></div>";
     var first = (p0 && p0.label.toLowerCase()) || "a first-time shopper";
-    x += '<section class="rx-sec" id="rx-fix">' + head("Fix first", "Ranked by how much each one likely blocks a sale for " + esc(first) + ".") + changes(R.changes || []) + "</section>";
+    x += '<section class="rx-sec" id="rx-fix">' + head("Fix first", "Ranked by how much each one likely blocks a sale for " + esc(first) + ".") + liftCard(R) + changes(R.changes || []) + "</section>";
     if (miss.length || part.length) x += doubtsSec(miss, part);
     if (B.worries && B.worries.length) x += '<section class="rx-sec">' + head("What reviewers ask about") + '<article class="rx-card rx-list">' + B.worries.slice(0, 6).map(function (w) { return '<div class="rx-li"><i class="b-mid"></i><div><b>' + esc(w.worry) + "</b><span>" + w.mentions + " review" + (w.mentions > 1 ? "s" : "") + "</span></div></div>"; }).join("") + "</article></section>";
     x += findingsSec(R.findings || [], R.ai_checks || [], R.ai_layer);
@@ -106,11 +106,39 @@
         return '<div class="rx-clist" data-au-covl="' + g[0] + '" hidden><p class="rx-m rx-fgnote">' + g[1] + ": " + g[2] + ".</p>" + L.map(function (c) { return '<div class="rx-frow rx-orow"><div class="rx-fm"><b>' + esc(c.name) + "</b>" + (c.why ? '<span class="rx-m">' + esc(c.why) + "</span>" : "") + '</div><span class="rx-ocause">' + esc(c.cause) + "</span></div>"; }).join("") + "</div>";
       }).join("") + "</div></section>";
   }
+  /* v5.12: projected lift, only where there is proof (our client work or research), with its source */
+  var LIFT_TAG = { "Our client work": "p", "Research": "s" };
+  function liftTags(label) { return String(label || "").split(" + ").map(function (t) { return '<em class="rx-tier ' + (LIFT_TAG[t] || "s") + '">' + esc(t) + "</em>"; }).join(""); }
+  function lift(L) {
+    if (!L || !L.shown) return "";
+    return '<div class="rx-imp"><b>About +' + esc(L.shown) + '%</b><span class="rx-unit">' + esc(L.metric) + "</span>" + liftTags(L.label) + '<span class="rx-src">Source: ' + esc(L.source) + ".</span></div>";
+  }
+  function liftCard(R) {
+    var T = R.lift_total, shown = fixFirst(R.changes || []), rows = [];
+    shown.forEach(function (c, i) { if (c.lift && c.lift.shown) rows.push({ n: i + 1, c: c }); });
+    if (!T && !rows.length) return "";
+    var x = '<article class="rx-card glow rx-impsum">';
+    if (T) x += '<div class="rx-impbig">+' + esc(T.low) + " to " + esc(T.mid) + "%<small>" + esc(T.metric) + ', estimated, if all ' + shown.length + ' are fixed</small></div><p class="rx-m">Based on the ' + esc(T.source.replace(/ \(.*$/, "")) + ", where " + esc(T.metric) + " rose " + esc(T.measured) + "%. " + liftTags(T.label) + "</p>";
+    else x += '<div class="rx-impbig sm">Projected lift<small>for ' + rows.length + " of these fixes, estimated</small></div>";
+    if (rows.length) x += '<div class="rx-improws">' + rows.map(function (r) {
+      return '<div class="rx-improw"><span class="rx-impn">' + r.n + '</span><b>' + esc(r.c.title) + '</b><span class="rx-impv">About +' + esc(r.c.lift.shown) + "% " + esc(r.c.lift.metric) + "</span>" + liftTags(r.c.lift.label) + '<span class="rx-src">' + esc(r.c.lift.source) + "</span></div>";
+    }).join("") + "</div>";
+    return x + '<p class="rx-impnote">Estimates from our past client work and published research, cut down for how strong the proof is. Not a promise: real results depend on the page and its traffic.</p></article>';
+  }
+  function liftTotal(T) {
+    if (!T) return "";
+    return '<article class="rx-card glow rx-impsum"><div class="rx-impbig">+' + esc(T.low) + " to " + esc(T.mid) + "%<small>" + esc(T.metric) + ', estimated</small></div><div class="rx-imptxt"><p class="rx-t">If the fixes below are made together.</p><p class="rx-m">Based on a similar product page we redesigned, where ' + esc(T.metric) + " rose " + esc(T.measured) + '%. Estimated from past work, not a promise.</p><div>' + liftTags(T.label) + '</div><p class="rx-m">Source: ' + esc(T.source) + ".</p></div></article>";
+  }
+  function fixFirst(list) {
+    var marked = list.filter(function (c) { return c.fix_first; });
+    return (marked.length ? marked : list).slice(0, 5);
+  }
   function changes(list) {
     if (!list.length) return '<p class="rx-m">No change was confirmed by the second read, so none is listed.</p>';
-    var M = 3;
+    list = fixFirst(list);
+    var M = 5;
     return '<div class="rx-changes">' + list.map(function (c, i) {
-      return '<article class="rx-card rx-chg' + (i >= M ? " more" : "") + (c.ai && !c.ai.fits ? " rx-misfit" : "") + '" data-ci="' + i + '"' + (i >= M ? " hidden" : "") + '><span class="rx-n">' + (i + 1) + '</span><div class="rx-cm"><h3>' + esc(c.title) + (c.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : "") + (c.ai_check ? ' <em class="rx-aitag" title="Written by AI for this product, not in our library yet">✨ AI</em>' : "") + (c.checked ? ' <em class="rx-dc" title="A second, separate check agreed">✓ Double-checked</em>' : "") + (c.ai && !c.ai.fits ? ' <em class="rx-aitag bad">AI: doesn’t fit this product</em>' : "") + "</h3>" + (c.ai && !c.ai.fits && c.ai.reason ? '<p class="rx-m rx-aiwhy">' + esc(c.ai.reason) + "</p>" : "") + (c.ai && c.ai.fits && c.ai.title ? '<p class="rx-lib">For this product: <b>' + esc(c.ai.title) + "</b></p>" : "") + (c.change ? '<p class="rx-t">' + esc(c.change) + "</p>" : "") + (c.why ? '<p class="rx-m">' + esc(c.why) + "</p>" : "") + "</div>" +
+      return '<article class="rx-card rx-chg' + (i >= M ? " more" : "") + (c.ai && !c.ai.fits ? " rx-misfit" : "") + '" data-ci="' + i + '"' + (i >= M ? " hidden" : "") + '><span class="rx-n">' + (i + 1) + '</span><div class="rx-cm"><h3>' + esc(c.title) + (c.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : "") + (c.ai_check ? ' <em class="rx-aitag" title="Written by AI for this product, not in our library yet">✨ AI</em>' : "") + (c.checked ? ' <em class="rx-dc" title="A second, separate check agreed">✓ Double-checked</em>' : "") + (c.lift && c.lift.shown ? ' <em class="rx-liftchip">About +' + esc(c.lift.shown) + "% " + esc(c.lift.metric) + "</em>" : "") + (c.ai && !c.ai.fits ? ' <em class="rx-aitag bad">AI: doesn’t fit this product</em>' : "") + "</h3>" + (c.ai && !c.ai.fits && c.ai.reason ? '<p class="rx-m rx-aiwhy">' + esc(c.ai.reason) + "</p>" : "") + (c.ai && c.ai.fits && c.ai.title ? '<p class="rx-lib">For this product: <b>' + esc(c.ai.title) + "</b></p>" : "") + (c.change ? '<p class="rx-t">' + esc(c.change) + "</p>" : "") + (c.why ? '<p class="rx-m">' + esc(c.why) + "</p>" : "") + "</div>" +
         (c.evidence ? '<div class="rx-ev"><span>On the page now</span><p>' + esc(c.evidence) + "</p></div>" : "") + "</article>";
     }).join("") + "</div>" + (list.length > M ? '<button type="button" class="rx-btn ghost sm" data-au-more>Show ' + (list.length - M) + " more</button>" : "");
   }

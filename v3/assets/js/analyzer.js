@@ -1810,6 +1810,14 @@
     stage("speed", "run");
     think("speed", ["Loading your page on a mid-range phone", "Timing the largest image and headline", "Counting scripts that block taps", "Waiting for Google PageSpeed"]);
     addFeed("act", "Started Google PageSpeed on mobile", "Runs in the background while the others work", "", "speed");
+    /* v14.51: the speed answer shows the moment it arrives (usually within a minute of entering the link), not when the
+       scan's show reaches the Speed agent several stages later (Jaanya, 5 Dec: "4 minutes and speed still running") */
+    psiP.then(function (psi) {
+      if (!psi || !psi.scores || stState.speed === "done" || stState.speed === "est") return;
+      clearInterval(thinkT.speed);
+      var m0 = psi.metrics || {};
+      stage("speed", "done", "Performance " + psi.scores.performance + "/100" + (m0.lcp ? ", largest content at " + (m0.lcp / 1000).toFixed(1) + "s" : ""));
+    }).catch(function () {});
     var nComp = (S.inputs.competitors || []).length;
     stage("compare", "run");
     think("market", nComp ? ["Opening " + S.inputs.competitors.map(hostOf).join(" and "), "Reading their pages with the same checks", "Lining up their scores with yours"] : ["Finding the benchmark for " + (p.category || "your category"), "Matching your price band"]);

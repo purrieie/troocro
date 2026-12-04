@@ -131,12 +131,12 @@
   }
   function fixFirst(list) {
     var marked = list.filter(function (c) { return c.fix_first; });
-    return (marked.length ? marked : list).slice(0, 5);
+    return (marked.length ? marked : list).slice(0, 7);
   }
   function changes(list) {
     if (!list.length) return '<p class="rx-m">No change was confirmed by the second read, so none is listed.</p>';
     list = fixFirst(list);
-    var M = 5;
+    var M = 7;
     return '<div class="rx-changes">' + list.map(function (c, i) {
       return '<article class="rx-card rx-chg' + (i >= M ? " more" : "") + (c.ai && !c.ai.fits ? " rx-misfit" : "") + '" data-ci="' + i + '"' + (i >= M ? " hidden" : "") + '><span class="rx-n">' + (i + 1) + '</span><div class="rx-cm"><h3>' + esc(c.title) + (c.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : "") + (c.ai_check ? ' <em class="rx-aitag" title="Written by AI for this product, not in our library yet">✨ AI</em>' : "") + (c.checked ? ' <em class="rx-dc" title="A second, separate check agreed">✓ Double-checked</em>' : "") + (c.lift && c.lift.shown ? ' <em class="rx-liftchip">About +' + esc(c.lift.shown) + "% " + esc(c.lift.metric) + "</em>" : "") + (c.ai && !c.ai.fits ? ' <em class="rx-aitag bad">AI: doesn’t fit this product</em>' : "") + "</h3>" + (c.ai && !c.ai.fits && c.ai.reason ? '<p class="rx-m rx-aiwhy">' + esc(c.ai.reason) + "</p>" : "") + (c.ai && c.ai.fits && c.ai.title ? '<p class="rx-lib">For this product: <b>' + esc(c.ai.title) + "</b></p>" : "") + (c.change ? '<p class="rx-t">' + esc(c.change) + "</p>" : "") + (c.why ? '<p class="rx-m">' + esc(c.why) + "</p>" : "") + "</div>" +
         (c.evidence ? '<div class="rx-ev"><span>On the page now</span><p>' + esc(c.evidence) + "</p></div>" : "") + "</article>";

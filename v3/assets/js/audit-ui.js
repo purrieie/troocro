@@ -25,7 +25,7 @@
     var des = u.average == null ? ["none", "Not scored"] : [tone(u.label), u.average.toFixed(1) + " / 5"];
     var spd = s.score == null ? ["none", "Not measured"] : [s.score >= 90 ? "ok" : s.score >= 50 ? "mid" : "bad", s.score + " / 100"];
     return '<div class="rx-tabrow"><div class="rx-tabs" role="tablist" aria-label="Audit sections">' + tab("cro", "CRO", cro[0], cro[1]) + tab("design", "Design", des[0], des[1]) + tab("speed", "Speed", spd[0], spd[1]) + "</div>" +
-      '<nav class="rx-jump" data-au-jump aria-label="Jump to">' + [["rx-questions", "Six questions"], ["rx-fix", "Fix first"], ["rx-doubts", "Buyer doubts"], ["rx-rivals", "Competitors"], ["rx-findings", "All findings"], ["rx-coverage", "Coverage"]].map(function (j) { return '<button type="button" data-au-to="' + j[0] + '">' + j[1] + "</button>"; }).join("") + "</nav></div>";
+      '<nav class="rx-jump" data-au-jump aria-label="Jump to">' + [["rx-questions", "Six questions"], ["rx-fix", "Fix first"], ["rx-doubts", "Buyer doubts"], ["rx-findings", "All findings"], ["rx-coverage", "Coverage"]].map(function (j) { return '<button type="button" data-au-to="' + j[0] + '">' + j[1] + "</button>"; }).join("") + "</nav></div>";
   }
 
   /* ---------------- CRO tab (layout from "CRO tab v2", 30 Nov) ----------------
@@ -46,8 +46,6 @@
     x += questionsSec(R.questions);
     x += '<section class="rx-sec" id="rx-fix">' + head("Fix first", "Ranked by how much each one likely blocks a sale for " + esc(first) + ".") + changes(R.changes || []) + "</section>";
     if (miss.length || part.length) x += doubtsSec(miss, part);
-    var pr = R.product || {};
-    if (pr.url) x += '<section class="rx-sec" id="rx-rivals" data-au-rivals="' + esc(JSON.stringify({ url: pr.url, category: pr.category, competitors: R.competitors_input || [] })) + '">' + head("Competitor analysis", "Your page next to 3 competitors, on the same six buyer questions.") + '<div class="rx-card rx-rvload"><p class="rx-m">Reading competitor pages. This takes 30 to 60 seconds.</p></div></section>';
     if (B.worries && B.worries.length) x += '<section class="rx-sec">' + head("What reviewers ask about") + '<article class="rx-card rx-list">' + B.worries.slice(0, 6).map(function (w) { return '<div class="rx-li"><i class="b-mid"></i><div><b>' + esc(w.worry) + "</b><span>" + w.mentions + " review" + (w.mentions > 1 ? "s" : "") + "</span></div></div>"; }).join("") + "</article></section>";
     x += findingsSec(R.findings || [], R.ai_checks || [], R.ai_layer);
     x += coverageSec(R.checks, (R.findings || []).length);
@@ -269,40 +267,11 @@
       L.hidden = !open; b.setAttribute("aria-expanded", open); b.classList.toggle("on", open);
     }); });
   }
-  /* v5.13: competitor analysis (NJ, 3 Dec). Filled after the report: the engine reads 3 rival pages with a plain fetch
-     and compares them on the six buyer questions. Cached for 7 days per page. */
-  var QL = { what: "What is it", help: "Will it help", why_this: "Why this", how_use: "How to use", who_for: "Who it is for", why_you: "Why buy from you" };
-  function rivalsHtml(d) {
-    if (!d || !d.ok) return '<div class="rx-card"><p class="rx-m">' + esc((d && d.reason) || "Competitor pages could not be read this time.") + "</p></div>";
-    var cur = function (v) { return v == null ? "?" : "₹" + Number(v).toLocaleString("en-IN"); };
-    var cols = [{ brand: (d.you && d.you.brand) || "You", title: d.you && d.you.title, price: d.you && d.you.price, rating: d.you && d.you.rating, you: true }].concat(d.rivals || []);
-    var row = function (who) { return (d.table || []).filter(function (t) { return String(t.who || "").toLowerCase() === String(who).toLowerCase(); })[0] || {}; };
-    var cell = function (c, k) { var r = c.you ? row("You") : row(c.brand); return esc(r[k] || "not stated"); };
-    var x = '<div class="rx-card rx-rvt"><div class="rx-rvscroll"><table class="rx-rv"><thead><tr><th></th>' + cols.map(function (c) { return "<th>" + (c.you ? "<b>You</b>" : '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.brand) + "</a>" + (c.source === "you" ? ' <em class="rx-qai">your pick</em>' : "")) + '<span class="rx-m">' + esc(String(c.title || "").slice(0, 60)) + "</span></th>"; }).join("") + "</tr></thead><tbody>" +
-      [["Price", function (c) { return esc(cur(c.price)); }], ["Rating", function (c) { var r = c.rating; return r && r.value ? esc(r.value + (r.count ? " (" + r.count + ")" : "")) : "not shown"; }], ["Pack", function (c) { return cell(c, "pack"); }], ["Per unit", function (c) { return cell(c, "per_unit") || "-"; }], ["Offer", function (c) { return cell(c, "offer"); }], ["Delivery and returns", function (c) { return cell(c, "delivery_returns"); }], ["Warranty", function (c) { return cell(c, "warranty"); }]].map(function (r) { return "<tr><th>" + r[0] + "</th>" + cols.map(function (c) { return "<td>" + r[1](c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div></div>";
-    var T = { ahead: ["ok", "You are ahead"], level: ["mid", "Level"], behind: ["bad", "You are behind"] };
-    x += '<div class="rx-qgrid rx-rvq">' + (d.questions || []).map(function (q) { var t = T[q.you] || T.level; return '<article class="rx-q q-' + t[0] + '"><div class="rx-ch"><b>' + esc(QL[q.key] || q.key) + "</b>" + pill(t[0], t[1]) + '</div><p class="rx-m">' + esc(q.note) + "</p>" + (q.best && q.quote ? '<p class="rx-qok">' + esc(q.best) + ': "' + esc(q.quote) + '"</p>' : "") + "</article>"; }).join("") + "</div>";
-    if ((d.borrow || []).length) x += '<article class="rx-card rx-list"><div class="rx-lh"><b>What to borrow from them</b></div>' + d.borrow.map(function (b) { return '<div class="rx-li"><i class="b-mid"></i><div><b>' + esc(b.what) + '</b> <span class="rx-m">(' + esc(b.from) + ")</span><p class=\"rx-m\">" + esc(b.why) + (b.quote ? ' They say: "' + esc(b.quote) + '"' : "") + "</p></div></div>"; }).join("") + "</article>";
-    var A = d.angle;
-    if (A) x += '<article class="rx-card rx-rvang"><span class="rx-k">Your angle</span><p class="rx-t">' + esc(A.summary) + "</p>" + ((A.claims || []).length ? '<ul class="rx-qgap">' + A.claims.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>" : "") + ((A.block_points || []).length ? '<div class="rx-rvblock"><span class="rx-k">Draft "why us" block for your page</span><b>' + esc(A.block_title) + "</b><ul>" + A.block_points.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul></div>" : "") + "</article>";
-    return x;
-  }
-  function loadRivals(root) {
-    var sec = root.querySelector("[data-au-rivals]"); if (!sec) return;
-    var cfg = win.TROOCRO_CONFIG || {}, api = cfg.auditApi; if (!api) return;
-    var q; try { q = JSON.parse(sec.getAttribute("data-au-rivals")); } catch (e) { return; }
-    var box = sec.querySelector(".rx-rvload");
-    var ctl = win.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 150000);
-    win.fetch(api + "/audit_rivals", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(q), signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, reason: "Competitor pages could not be read this time." }; })
-      .then(function (d) { clearTimeout(t); var wrap = win.document.createElement("div"); wrap.innerHTML = rivalsHtml(d); if (box) box.replaceWith.apply(box, [].slice.call(wrap.childNodes)); });
-  }
   function wire(root, again) {
     var m = root.querySelector("[data-au-more]");
     if (m) m.addEventListener("click", function () { [].forEach.call(root.querySelectorAll(".rx-chg.more"), function (li) { li.hidden = false; }); m.remove(); });
     var a = root.querySelector("[data-au-again]"); if (a && again) a.addEventListener("click", again);
     wireCro(root);
-    loadRivals(root);
     var tabs = [].slice.call(root.querySelectorAll("[data-au-tab]"));
     function pick(id, focus) {
       tabs.forEach(function (t) { var on = t.getAttribute("data-au-tab") === id; t.classList.toggle("on", on); t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });

@@ -63,20 +63,21 @@
       '<div class="rx-dgrid" data-au-dqp="part"' + (k0 === "part" ? "" : " hidden") + ">" + part.map(function (b) { return card(b, "mid"); }).join("") + "</div></div></section>";
   }
   /* Every failed check (Neeraj, 29 Nov: "give all, P0 P1 P2, across all root causes") plus the AI checks, in one list */
+  function liftChip(L) { return L && L.shown ? ' <em class="rx-liftchip" title="' + esc(L.source || "") + '">About +' + esc(L.shown) + "% " + esc(L.metric) + "</em>" : ""; }
   function findingsSec(F, AI, meta) {
     if (!F.length && !AI.length) return "";
     var rows = [];
     F.forEach(function (f, i) {
       var A = f.ai, mis = A && !A.fits, named = A && A.fits && A.title && A.title.toLowerCase() !== String(f.name).toLowerCase() ? A.title : f.name, I = IMP[f.impact] || IMP.Lower;
       rows.push({ attr: 'data-fi="' + i + '"', lv: I[2], tone: I[0], ord: I[1], cause: f.cause || "Other", ai: false, ok: f.checked === "confirmed", mis: mis,
-        title: named + (f.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : ""),
+        title: named + (f.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : "") + liftChip(f.lift),
         body: (f.saw ? '<p class="rx-t">' + esc(f.saw) + "</p>" : "") + (named !== f.name ? '<p class="rx-lib">Library check: ' + esc(f.name) + "</p>" : "") + (mis ? '<p class="rx-m rx-aiwhy"><em class="rx-aitag bad">AI: doesn’t fit this product</em> ' + esc(A.reason || "") + "</p>" : "") +
           '<div class="rx-ftags">' + (f.doubts || []).map(function (d) { return "<span>" + esc(d) + "</span>"; }).join("") + (CHK[f.checked] ? '<span class="c-' + f.checked + '">' + CHK[f.checked] + "</span>" : "") + "</div>" });
     });
     AI.forEach(function (c, i) {
       var fail = c.verdict === "fail", I = fail ? IMP[c.impact] || IMP.Lower : null;
       rows.push({ attr: 'data-ai="' + i + '"', lv: fail ? I[2] : c.verdict === "pass" ? "Pass" : "—", tone: fail ? I[0] : c.verdict === "pass" ? "ok" : "none", ord: fail ? I[1] : 3, cause: c.cause || "Other", ai: true, ok: false, mis: false,
-        title: esc(c.name) + ' <em class="rx-aitag">✨ AI</em>' + (fail ? "" : ' <span class="rx-m">' + (c.verdict === "pass" ? "Passed" : "Can’t tell") + "</span>"),
+        title: esc(c.name) + ' <em class="rx-aitag">✨ AI</em>' + (fail ? liftChip(c.lift) : ' <span class="rx-m">' + (c.verdict === "pass" ? "Passed" : "Can’t tell") + "</span>"),
         body: (c.quote ? '<p class="rx-t">“' + esc(c.quote) + "”</p>" : c.saw ? '<p class="rx-t">' + esc(c.saw) + "</p>" : "") + (c.check ? '<p class="rx-lib">Check: ' + esc(c.check) + "</p>" : "") + (c.note ? '<p class="rx-m">' + esc(c.note) + "</p>" : "") +
           '<div class="rx-ftags">' + (c.doubt ? "<span>" + esc(c.doubt) + "</span>" : "") + "<span>Written by AI for this product, not in our library yet</span></div>" });
     });

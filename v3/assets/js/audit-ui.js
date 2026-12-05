@@ -1,4 +1,5 @@
-/* TrooCRO page audit report (CRO core spec): three separate reads, one tab each (CRO, Design, Speed). Layout and look from
+/* v6.0 (5 Dec 2026): CRO tab, header and tab bar redone from the Bombae "Results CRO tab v5" design.
+   TrooCRO page audit report (CRO core spec): three separate reads, one tab each (CRO, Design, Speed). Layout and look from
    her Design canvas (claude.ai artifact GWDFAzcX9WPTP3RkCqxu4t, 28 Nov 2026): underline tabs with a number pill each,
    cards with a hover spotlight, the first card of each tab with a moving glow border, numbers that count up.
    There is no combined score. Brand-facing text only: no codes. */
@@ -15,7 +16,7 @@
   var head = function (h, sub) { return '<div class="rx-sh"><h2>' + h + "</h2>" + (sub ? "<p>" + sub + "</p>" : "") + "</div>"; };
   function counts(c) { var miss = (c.missing || []).length, part = (c.partial || []).length, met = c.met || 0; return { miss: miss, part: part, met: met, tot: miss + part + met }; }
 
-  /* ---------------- tabs: underline, one number pill each ---------------- */
+  /* ---------------- tabs: underline, a coloured count beside each, sticky with a blurred bar (v6.0, Bombae design 5 Dec) ---------------- */
   function tab(id, label, t, txt) {
     return '<button type="button" class="rx-tab" role="tab" id="rx-t-' + id + '" aria-controls="rx-p-' + id + '" data-au-tab="' + id + '"><span>' + label + '</span><span class="rx-tn c-' + t + '">' + esc(txt) + "</span></button>";
   }
@@ -24,126 +25,138 @@
     var cro = n.miss ? ["bad", n.miss + " doubt" + (n.miss > 1 ? "s" : "")] : n.part ? ["mid", n.part + " in part"] : ["ok", "All answered"];
     var des = u.average == null ? ["none", "Not scored"] : [tone(u.label), u.average.toFixed(1) + " / 5"];
     var spd = s.score == null ? ["none", "Not measured"] : [s.score >= 90 ? "ok" : s.score >= 50 ? "mid" : "bad", s.score + " / 100"];
-    return '<div class="rx-tabrow"><div class="rx-tabs" role="tablist" aria-label="Audit sections">' + tab("cro", "CRO", cro[0], cro[1]) + tab("design", "Design", des[0], des[1]) + tab("speed", "Speed", spd[0], spd[1]) + "</div>" +
+    return '<div class="rv-sticky"><div class="rx-tabs" role="tablist" aria-label="Audit sections">' + tab("cro", "CRO", cro[0], cro[1]) + tab("design", "Design", des[0], des[1]) + tab("speed", "Speed", spd[0], spd[1]) + "</div>" +
       '<nav class="rx-jump" data-au-jump aria-label="Jump to">' + [["rx-fix", "Fix first"], ["rx-doubts", "Buyer doubts"], ["rx-findings", "All findings"], ["rx-coverage", "Coverage"]].map(function (j) { return '<button type="button" data-au-to="' + j[0] + '">' + j[1] + "</button>"; }).join("") + "</nav></div>";
   }
+  var f1 = function (v) { var n = Number(v); return isFinite(n) ? n.toFixed(1) : String(v); };
+  var liftV = function (L) { return L && L.shown ? Number(L.shown) || 0 : 0; };
+  var barW = function (v, max) { return max ? Math.max(4, Math.round(v / max * 100)) : 0; };
+  var CHECK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5FD38D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>';
+  var secHead = function (id, h, sub, right) { return '<div class="rv-sh"' + (id ? "" : "") + '><div><h2>' + h + "</h2>" + (sub ? "<p>" + sub + "</p>" : "") + "</div>" + (right ? '<span class="rv-mono rv-dim">' + right + "</span>" : "") + "</div>"; };
 
-  /* ---------------- CRO tab (layout from "CRO tab v2", 30 Nov) ----------------
-     Summary cards, Fix first (3, then more), Buyer doubts (not answered / in part), All findings (one list with
-     P0 / P1 / P2 / AI filters and a category filter; a row opens to its evidence), Coverage (every check, by result). */
+  /* ---------------- CRO tab (v6.0, from the Bombae "Results CRO tab v5" design, 5 Dec) ----------------
+     Estimated upside (total and where it comes from), a three-part strip (doubts, main cause, buyer), Fix first rows
+     (what is on the page now, what to do, the likely lift on the right), Buyer doubts beside Reviewers ask, All findings
+     as a table with a lift column, Coverage as five numbers. */
   function croPanel(c, R) {
-    var n = counts(c), miss = c.missing || [], part = c.partial || [], B = R.buyers || {}, p0 = (B.personas || [])[0];
-    var st = n.miss ? ["bad", "Likely losing buyers"] : n.part ? ["mid", "Some doubts open"] : ["ok", "Doubts answered"];
-    var x = '<div class="rx-grid g300">';
-    x += '<article class="rx-card glow rx-col16"><div class="rx-ch"><span class="rx-k">Buyer doubts</span>' + pill(st[0], st[1]) + '</div><div class="rx-num">' + count(n.miss) + "<span>of " + n.tot + ' left unanswered</span></div><div class="rx-stack" aria-hidden="true"><i class="gx b-bad" style="flex:' + n.miss + '"></i><i class="gx b-mid" style="flex:' + n.part + '"></i><i class="gx b-ok" style="flex:' + n.met + '"></i></div><div class="rx-leg"><span><b class="c-bad">' + n.miss + '</b> not answered</span><span><b class="c-mid">' + n.part + '</b> in part</span><span><b class="c-ok">' + n.met + "</b> answered</span></div></article>";
-    x += '<article class="rx-card"><span class="rx-k">Main cause</span>' + (c.main_cause ? '<h3 class="rx-h24">' + esc(c.main_cause.label) + '</h3><p class="rx-t">' + esc(c.main_cause.description) + "</p>" : '<h3 class="rx-h24">No single cause</h3>') +
-      ((c.next_causes || []).length ? '<span class="rx-k rx-k2">Also behind it</span><div class="rx-chips">' + c.next_causes.map(function (q) { return "<span>" + esc(q.label) + "</span>"; }).join("") + "</div>" : "") + "</article>";
-    x += '<article class="rx-card"><div class="rx-ch"><span class="rx-k">Who buys this</span><span class="rx-k">' + (B.source === "reviews" ? "From your reviews" : B.source === "stated" ? "Chosen by you" : B.source === "ai" ? "✨ Suggested by AI" : "From category") + "</span></div>" +
-      (p0 ? '<h3 class="rx-h20">' + esc(p0.label) + '</h3><p class="rx-t">' + esc(p0.worry) + "</p>" : '<p class="rx-t">No buyer type for this category.</p>') +
-      ((B.personas || []).length > 1 ? '<p class="rx-m">Also: ' + B.personas.slice(1).map(function (q) { return esc(q.label); }).join(", ") + "</p>" : "") +
-      (R.buyers_ai && !R.buyers_ai.fits ? '<div class="rx-aibuy"><em class="rx-aitag bad">AI: these buyers don’t fit this product</em>' + (R.buyers_ai.reason ? '<p class="rx-m rx-aiwhy">' + esc(R.buyers_ai.reason) + "</p>" : "") + ((R.buyers_ai.suggested || []).length ? '<p class="rx-m">Likely buyers: ' + R.buyers_ai.suggested.map(function (q) { return "<b>" + esc(q.label) + "</b> (" + esc(q.worry) + ")"; }).join("; ") + "</p>" : "") + "</div>" : "") + "</article></div>";
+    var miss = c.missing || [], part = c.partial || [], B = R.buyers || {}, p0 = (B.personas || [])[0];
+    var list = fixFirst(R.changes || []);
+    var x = hero(R, list) + strip(c, R);
     var first = (p0 && p0.label.toLowerCase()) || "a first-time shopper";
-    x += '<section class="rx-sec" id="rx-fix">' + head("Fix first", "Ranked by how much each one likely blocks a sale for " + esc(first) + ".") + liftCard(R) + changes(R.changes || []) + "</section>";
-    if (miss.length || part.length) x += doubtsSec(miss, part);
-    if (B.worries && B.worries.length) x += '<section class="rx-sec">' + head("What reviewers ask about") + '<article class="rx-card rx-list">' + B.worries.slice(0, 6).map(function (w) { return '<div class="rx-li"><i class="b-mid"></i><div><b>' + esc(w.worry) + "</b><span>" + w.mentions + " review" + (w.mentions > 1 ? "s" : "") + "</span></div></div>"; }).join("") + "</article></section>";
+    x += '<section class="rv-sec" id="rx-fix">' + secHead("", "Fix first", "Ranked by how much each one likely blocks a sale for " + esc(first) + ".", list.length ? list.length + " fix" + (list.length > 1 ? "es" : "") : "") + changes(R.changes || []) + "</section>";
+    x += doubtsSec(miss, part, (B.worries || []).slice(0, 6));
     x += findingsSec(R.findings || [], R.ai_checks || [], R.ai_layer);
     x += coverageSec(R.checks, (R.findings || []).length);
     return x;
   }
+  function hero(R, list) {
+    var T = R.lift_total, rows = list.map(function (c, i) { return { i: i, c: c, v: liftV(c.lift) }; });
+    var max = Math.max.apply(null, rows.map(function (r) { return r.v; }).concat([0]));
+    if (!T && !max) return "";
+    var N = list.length, left;
+    if (T) {
+      left = '<div class="rv-big">Fixing ' + (N > 1 ? "these " + N + " issues" : "this issue") + " could lift " + esc(T.metric) + ' by <span class="rv-pop">' + count(T.low) + " to " + count(T.mid) + "%</span></div>" +
+        '<p class="rv-basis">Based on our ' + esc(String(T.source || "").replace(/ \(.*$/, "")) + ", where " + esc(T.metric) + " rose " + esc(T.measured) + '% <span class="rv-dim">(' + esc(String(T.label || "our client work").toLowerCase()) + ")</span>.</p>";
+    } else left = '<div class="rv-big">Start with these ' + N + ' fixes. Each one shows <span class="rv-pop">its likely lift</span></div>';
+    left += '<p class="rv-note">Estimates come from past client work, published research and the low end of vendor results, cut down for how strong the proof is. Not a promise: real results depend on the page and its traffic.</p>';
+    var right = '<div class="rv-lhead"><span>Where the lift comes from</span><span class="rv-dim">likely lift</span></div>' + rows.map(function (r) {
+      return '<button type="button" class="rv-hrow" data-au-to="rv-fix-' + (r.i + 1) + '"><span class="rv-mono rv-dim">' + (r.i + 1) + '</span><span class="rv-hm"><span class="rv-ell">' + esc(r.c.title) + '</span><span class="rv-bar"><i class="gx" style="width:' + barW(r.v, max) + '%"></i></span></span><span class="rv-hv">' + (r.v ? "<b>+" + f1(r.c.lift.shown) + "%</b><small>" + esc(r.c.lift.metric) + "</small>" : '<small class="rv-dim">no estimate</small>') + "</span></button>";
+    }).join("");
+    return '<article class="rv-hero"><div class="rv-hl"><span class="rv-k purple">Estimated upside</span>' + left + '</div><div class="rv-hr">' + right + "</div></article>";
+  }
+  function strip(c, R) {
+    var n = counts(c), B = R.buyers || {}, p0 = (B.personas || [])[0];
+    var st = n.miss ? ["bad", "unanswered, likely losing buyers"] : n.part ? ["mid", "answered only in part"] : ["ok", "all answered"];
+    var src = B.source === "reviews" ? "from your reviews" : B.source === "stated" ? "chosen by you" : B.source === "ai" ? "suggested by AI" : "from category";
+    var x = '<div class="rv-strip">';
+    x += '<div class="rv-sc"><span class="rv-k">Buyer doubts</span><div class="rv-sn"><b class="rv-n44">' + count(n.miss || n.part) + '<span class="rv-dim">/' + n.tot + '</span></b><span class="c-' + st[0] + '">' + st[1] + '</span></div><div class="rv-stack" aria-hidden="true"><i class="gx b-bad" style="flex:' + n.miss + '"></i><i class="gx b-mid" style="flex:' + n.part + '"></i><i class="gx b-ok" style="flex:' + n.met + '"></i></div><div class="rv-leg"><span>' + n.miss + " not answered</span><span>" + n.part + " in part</span><span>" + n.met + " answered</span></div></div>";
+    x += '<div class="rv-sc"><span class="rv-k">Main cause</span><h3>' + esc(c.main_cause ? c.main_cause.label : "No single cause") + "</h3>" + (c.main_cause && c.main_cause.description ? "<p>" + esc(c.main_cause.description) + "</p>" : "") + ((c.next_causes || []).length ? '<span class="rv-k">Also: ' + c.next_causes.map(function (q) { return esc(String(q.label).toLowerCase()); }).join(", ") + "</span>" : "") + "</div>";
+    x += '<div class="rv-sc"><span class="rv-k">Who buys this · ' + src + "</span>" + (p0 ? "<h3>" + esc(p0.label) + "</h3><p>“" + esc(String(p0.worry || "").replace(/^[“"]|[”"]$/g, "")) + "”</p>" : "<p>No buyer type for this category.</p>") +
+      ((B.personas || []).length > 1 ? '<span class="rv-k">Also: ' + B.personas.slice(1).map(function (q) { return esc(String(q.label).toLowerCase()); }).join(", ") + "</span>" : "") +
+      (R.buyers_ai && !R.buyers_ai.fits ? '<div class="rv-aibuy"><span class="c-bad">AI: these buyers don’t fit this product.</span>' + (R.buyers_ai.reason ? " " + esc(R.buyers_ai.reason) : "") + ((R.buyers_ai.suggested || []).length ? " Likely buyers: " + R.buyers_ai.suggested.map(function (q) { return "<b>" + esc(q.label) + "</b>"; }).join(", ") + "." : "") + "</div>" : "") + "</div>";
+    return x + "</div>";
+  }
   var IMP = { High: ["bad", 0, "P0"], Medium: ["mid", 1, "P1"], Lower: ["none", 2, "P2"] };
   var CHK = { confirmed: "Double-checked: a second, separate check agreed", unconfirmed: "The second check couldn’t confirm this", disagreed: "The second check disagreed", single: "Checked once" };
   var SHOW = 7;
-  function doubtsSec(miss, part) {
-    var card = function (b, t) { return '<div class="rx-dq b-' + t + '"><b>' + esc(b.name) + "</b>" + (b.question ? "<span>" + esc(b.question) + "</span>" : "") + "</div>"; };
-    var k0 = miss.length ? "miss" : "part";
-    var seg = function (k, label, n) { return '<button type="button" class="rx-segb' + (k === k0 ? " on" : "") + '" data-au-dq="' + k + '" aria-pressed="' + (k === k0) + '">' + label + " <span>" + n + "</span></button>"; };
-    return '<section class="rx-sec" id="rx-doubts">' + head("Buyer doubts", "Questions a shopper is likely asking that the page doesn’t settle yet.") +
-      '<div class="rx-card rx-dqbox"><div class="rx-seg" role="group" aria-label="Which doubts to show">' + (miss.length ? seg("miss", "Not answered", miss.length) : "") + (part.length ? seg("part", "Answered in part", part.length) : "") + "</div>" +
-      '<div class="rx-dgrid" data-au-dqp="miss"' + (k0 === "miss" ? "" : " hidden") + ">" + miss.map(function (b) { return card(b, "bad"); }).join("") + "</div>" +
-      '<div class="rx-dgrid" data-au-dqp="part"' + (k0 === "part" ? "" : " hidden") + ">" + part.map(function (b) { return card(b, "mid"); }).join("") + "</div></div></section>";
+  function doubtsSec(miss, part, worries) {
+    if (!miss.length && !part.length && !worries.length) return "";
+    var row = function (b, t) { return '<div class="rv-drow"><span class="rv-dn"><i class="b-' + t + '"></i>' + esc(b.name) + "</span><span>" + esc(b.question || "") + "</span></div>"; };
+    var x = '<div class="rv-two" id="rx-doubts">';
+    if (miss.length || part.length) {
+      var sub = miss.length ? miss.length + " question" + (miss.length > 1 ? "s" : "") + " the page doesn’t answer yet." + (part.length ? " " + part.length + " more " + (part.length > 1 ? "are" : "is") + " answered only in part." : "") : part.length + " question" + (part.length > 1 ? "s are" : " is") + " answered only in part.";
+      x += '<div class="rv-col">' + secHead("", "Buyer doubts", sub) + (miss.length ? miss.map(function (b) { return row(b, "bad"); }).join("") : "") +
+        (part.length ? (miss.length ? '<div data-au-dqp="part" hidden>' : "<div>") + part.map(function (b) { return row(b, "mid"); }).join("") + "</div>" + (miss.length ? '<button type="button" class="rv-link" data-au-dqmore>Show ' + part.length + " answered in part</button>" : "") : "") + "</div>";
+    }
+    if (worries.length) x += '<div class="rv-col">' + secHead("", "Reviewers ask", "The questions that come up most in the product’s own reviews.") + worries.map(function (w) { return '<div class="rv-rrow"><span>“' + esc(String(w.worry).replace(/^[“"]|[”"]$/g, "")) + '”</span><span class="rv-rc"><b>' + w.mentions + "</b><small>review" + (w.mentions > 1 ? "s" : "") + "</small></span></div>"; }).join("") + "</div>";
+    return x + "</div>";
   }
-  /* Every failed check (Neeraj, 29 Nov: "give all, P0 P1 P2, across all root causes") plus the AI checks, in one list */
-  function liftChip(L) { return L && L.shown ? ' <em class="rx-liftchip" title="' + esc(L.source || "") + '">About +' + esc(L.shown) + "% " + esc(L.metric) + "</em>" : ""; }
+  /* Every failed check (Neeraj, 29 Nov: "give all, P0 P1 P2, across all root causes") plus the AI checks, in one table */
   function findingsSec(F, AI, meta) {
     if (!F.length && !AI.length) return "";
     var rows = [];
     F.forEach(function (f, i) {
       var A = f.ai, mis = A && !A.fits, named = A && A.fits && A.title && A.title.toLowerCase() !== String(f.name).toLowerCase() ? A.title : f.name, I = IMP[f.impact] || IMP.Lower;
-      rows.push({ attr: 'data-fi="' + i + '"', lv: I[2], tone: I[0], ord: I[1], cause: f.cause || "Other", ai: false, ok: f.checked === "confirmed", mis: mis,
-        title: named + (f.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : "") + liftChip(f.lift),
-        body: (f.saw ? '<p class="rx-t">' + esc(f.saw) + "</p>" : "") + (named !== f.name ? '<p class="rx-lib">Library check: ' + esc(f.name) + "</p>" : "") + (mis ? '<p class="rx-m rx-aiwhy"><em class="rx-aitag bad">AI: doesn’t fit this product</em> ' + esc(A.reason || "") + "</p>" : "") +
+      rows.push({ attr: 'data-fi="' + i + '"', lv: I[2], tone: I[0], ord: I[1], cause: f.cause || "Other", ai: false, ok: f.checked === "confirmed", mis: mis, v: liftV(f.lift),
+        title: esc(named) + (f.from_reviews ? ' <em class="rv-tag mid">From your reviews</em>' : ""),
+        body: (f.saw ? '<p class="rx-t">' + esc(f.saw) + "</p>" : "") + (named !== f.name ? '<p class="rx-lib">Library check: ' + esc(f.name) + "</p>" : "") + (mis ? '<p class="rx-m rx-aiwhy"><em class="rv-tag bad">AI: doesn’t fit this product</em> ' + esc(A.reason || "") + "</p>" : "") +
+          (f.lift && f.lift.shown ? '<p class="rx-m">Likely lift +' + f1(f.lift.shown) + "% " + esc(f.lift.metric) + ". Source: " + esc(f.lift.source) + ".</p>" : "") +
           '<div class="rx-ftags">' + (f.doubts || []).map(function (d) { return "<span>" + esc(d) + "</span>"; }).join("") + (CHK[f.checked] ? '<span class="c-' + f.checked + '">' + CHK[f.checked] + "</span>" : "") + "</div>" });
     });
     AI.forEach(function (c, i) {
       var fail = c.verdict === "fail", I = fail ? IMP[c.impact] || IMP.Lower : null;
-      rows.push({ attr: 'data-ai="' + i + '"', lv: fail ? I[2] : c.verdict === "pass" ? "Pass" : "—", tone: fail ? I[0] : c.verdict === "pass" ? "ok" : "none", ord: fail ? I[1] : 3, cause: c.cause || "Other", ai: true, ok: false, mis: false,
-        title: esc(c.name) + ' <em class="rx-aitag">✨ AI</em>' + (fail ? liftChip(c.lift) : ' <span class="rx-m">' + (c.verdict === "pass" ? "Passed" : "Can’t tell") + "</span>"),
+      rows.push({ attr: 'data-ai="' + i + '"', lv: fail ? I[2] : c.verdict === "pass" ? "Pass" : "—", tone: fail ? I[0] : c.verdict === "pass" ? "ok" : "none", ord: fail ? I[1] : 3, cause: c.cause || "Other", ai: true, ok: false, mis: false, v: fail ? liftV(c.lift) : 0,
+        title: esc(c.name) + ' <em class="rv-tag ai">AI</em>' + (fail ? "" : ' <span class="rv-dim">' + (c.verdict === "pass" ? "Passed" : "Can’t tell") + "</span>"),
         body: (c.quote ? '<p class="rx-t">“' + esc(c.quote) + "”</p>" : c.saw ? '<p class="rx-t">' + esc(c.saw) + "</p>" : "") + (c.check ? '<p class="rx-lib">Check: ' + esc(c.check) + "</p>" : "") + (c.note ? '<p class="rx-m">' + esc(c.note) + "</p>" : "") +
+          (fail && c.lift && c.lift.shown ? '<p class="rx-m">Likely lift +' + f1(c.lift.shown) + "% " + esc(c.lift.metric) + ". Source: " + esc(c.lift.source) + ".</p>" : "") +
           '<div class="rx-ftags">' + (c.doubt ? "<span>" + esc(c.doubt) + "</span>" : "") + "<span>Written by AI for this product, not in our library yet</span></div>" });
     });
     rows.sort(function (a, b) { return a.ord - b.ord; });
+    var max = Math.max.apply(null, rows.map(function (r) { return r.v; }).concat([0]));
     var n = function (lv) { return rows.filter(function (r) { return r.lv === lv; }).length; }, nAI = AI.length, def = n("P0") ? "P0" : n("P1") ? "P1" : "all";
-    var cats = []; rows.forEach(function (r) { if (cats.indexOf(r.cause) < 0) cats.push(r.cause); });
-    var pillB = function (k, label, m) { return m ? '<button type="button" class="rx-fp' + (k === def ? " on" : "") + '" data-au-ff="' + k + '" aria-pressed="' + (k === def) + '">' + label + " <span>" + m + "</span></button>" : ""; };
+    var pillB = function (k, label, m) { return m ? '<button type="button" class="rx-fp' + (k === def ? " on" : "") + '" data-au-ff="' + k + '" aria-pressed="' + (k === def) + '">' + label + ' <span class="rv-dim">' + m + "</span></button>" : ""; };
     var aiFail = AI.filter(function (c) { return c.verdict === "fail"; }).length;
-    return '<section class="rx-sec" id="rx-findings">' + head("All findings", F.length + " library checks this page fails" + (aiFail ? ", plus " + aiFail + " new check" + (aiFail > 1 ? "s" : "") + " written by AI for this product" : "") + ". Click a row for the evidence.") +
-      '<div class="rx-card rx-fbox" data-au-fl data-def="' + def + '"><div class="rx-fbar"><div class="rx-fps" role="group" aria-label="Filter by priority">' + pillB("P0", "P0 high", n("P0")) + pillB("P1", "P1 medium", n("P1")) + pillB("P2", "P2 lower", n("P2")) + pillB("ai", "AI checks", nAI) + pillB("all", "All", rows.length) + "</div>" +
-      '<label class="rx-fcat"><span>Category</span><select data-au-fcat><option value="">All ' + cats.length + " categories</option>" + cats.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + "</option>"; }).join("") + "</select></label></div>" +
+    return '<section class="rv-sec" id="rx-findings">' + secHead("", "All findings", F.length + " library checks this page fails" + (aiFail ? ", plus " + aiFail + " new check" + (aiFail > 1 ? "s" : "") + " written by AI for this product" : "") + ". Tap a row for the evidence.") +
+      '<div class="rv-fbox" data-au-fl data-def="' + def + '"><div class="rv-fbar"><div class="rv-fps" role="group" aria-label="Filter by priority">' + pillB("P0", "P0 high", n("P0")) + pillB("P1", "P1 medium", n("P1")) + pillB("P2", "P2 lower", n("P2")) + pillB("ai", "AI checks", nAI) + pillB("all", "All", rows.length) + "</div>" +
+      '<span class="rv-legend">' + CHECK + "Double-checked</span></div>" +
+      '<div class="rv-thead" aria-hidden="true"><span>Priority</span><span>Finding</span><span>Category</span><span></span><span>Likely lift</span></div>' +
       '<div class="rx-flist">' + rows.map(function (r) {
-        return '<div class="rx-frow rx-fl' + (r.mis ? " rx-misfit" : "") + '" ' + r.attr + ' data-lv="' + r.lv + '" data-src="' + (r.ai ? "ai" : "lib") + '" data-cause="' + esc(r.cause) + '"><button type="button" class="rx-fh" aria-expanded="false"><span class="rx-flv c-' + r.tone + '"><i></i>' + esc(r.lv) + (/^P\d$/.test(r.lv) ? " " + ["High", "Medium", "Lower"][+r.lv[1]] : "") + '</span><span class="rx-ft">' + r.title + (r.ok ? ' <span class="rx-okm" title="Double-checked: a second, separate check agreed">✓</span>' : "") + '</span><span class="rx-fc">' + esc(r.cause) + '</span><i class="rx-chev" aria-hidden="true"></i></button><div class="rx-fb" hidden>' + r.body + "</div></div>";
-      }).join("") + '</div><div class="rx-ffoot"><span class="rx-m" data-au-fcount></span><button type="button" class="rx-btn ghost sm" data-au-fall>Show all</button></div></div></section>';
+        return '<div class="rx-fl rv-frow' + (r.mis ? " rx-misfit" : "") + '" ' + r.attr + ' data-lv="' + r.lv + '" data-src="' + (r.ai ? "ai" : "lib") + '" data-cause="' + esc(r.cause) + '"><button type="button" class="rx-fh rv-fh" aria-expanded="false"><span class="rv-lv c-' + r.tone + '">' + esc(r.lv) + '</span><span class="rv-ft">' + r.title + (r.ok ? " " + CHECK : "") + '</span><span class="rv-fc">' + esc(r.cause) + '</span><span class="rv-bar">' + (r.v ? '<i class="gx" style="width:' + barW(r.v, max) + '%"></i>' : "") + '</span><span class="rv-fv">' + (r.v ? "+" + f1(r.v) + "%" : '<span class="rv-dim">–</span>') + '</span></button><div class="rx-fb rv-fb" hidden>' + r.body + "</div></div>";
+      }).join("") + '</div><div class="rv-ffoot"><span class="rv-dim" data-au-fcount></span><button type="button" class="rv-link" data-au-fall>Show all</button></div></div></section>';
   }
-  /* Every other check (100% visibility): a bar and four tiles; a tile opens its full list with the reasons */
+  /* Every other check (100% visibility): five numbers and a bar; a number opens its full list with the reasons */
   function coverageSec(C, nFail) {
     C = C || {};
-    var G = [["fail", "Failed", "listed above", "bad"], ["pass", "Passed", "What we saw on the page", "ok"], ["cannot_tell", "Couldn’t check from the page", "The page didn’t show enough to decide, for example things seen only after tapping into checkout", "mid"], ["not_applicable", "Don’t apply to this product", "Why each one was ruled out", "off"]];
+    var G = [["fail", "failed", "listed above", "bad"], ["pass", "passed", "What we saw on the page", "ok"], ["cannot_tell", "couldn’t check from the page", "The page didn’t show enough to decide, for example things seen only after tapping into checkout", "mid"], ["not_applicable", "don’t apply", "Why each one was ruled out", "off"]];
     var num = function (k) { return k === "fail" ? nFail : (C[k] || []).length; }, tot = G.reduce(function (a, g) { return a + num(g[0]); }, 0);
     if (!tot) return "";
-    return '<section class="rx-sec" id="rx-coverage">' + head("Coverage", "Everything we checked on this page. Speed checks live in the Speed tab.") +
-      '<div class="rx-card rx-cov"><div class="rx-num">' + count(tot) + '<span>checks run</span></div><div class="rx-stack" aria-hidden="true">' + G.map(function (g) { return '<i class="gx b-' + g[3] + '" style="flex:' + num(g[0]) + '"></i>'; }).join("") + "</div>" +
-      '<div class="rx-ctiles">' + G.map(function (g) { return '<button type="button" class="rx-ct" data-au-cov="' + g[0] + '" aria-expanded="false"><b class="c-' + g[3] + '">' + num(g[0]) + "</b><span>" + g[1] + (g[0] === "fail" ? " (listed above)" : "") + "</span></button>"; }).join("") + "</div>" +
+    return '<section class="rv-sec" id="rx-coverage">' + secHead("", "Coverage", "Everything we checked on this page. Speed checks live in the Speed tab.") +
+      '<div class="rv-cnums"><div class="rv-cn"><b>' + count(tot) + "</b><span>checks run</span></div>" + G.map(function (g) { return '<button type="button" class="rv-cn" data-au-cov="' + g[0] + '" aria-expanded="false"><b class="c-' + g[3] + '">' + count(num(g[0])) + "</b><span>" + g[1] + "</span></button>"; }).join("") + "</div>" +
+      '<div class="rv-stack" aria-hidden="true">' + G.map(function (g) { return '<i class="gx b-' + g[3] + '" style="flex:' + num(g[0]) + '"></i>'; }).join("") + "</div>" +
       G.slice(1).map(function (g) {
         var L = C[g[0]] || []; if (!L.length) return "";
-        return '<div class="rx-clist" data-au-covl="' + g[0] + '" hidden><p class="rx-m rx-fgnote">' + g[1] + ": " + g[2] + ".</p>" + L.map(function (c) { return '<div class="rx-frow rx-orow"><div class="rx-fm"><b>' + esc(c.name) + "</b>" + (c.why ? '<span class="rx-m">' + esc(c.why) + "</span>" : "") + '</div><span class="rx-ocause">' + esc(c.cause) + "</span></div>"; }).join("") + "</div>";
-      }).join("") + "</div></section>";
+        return '<div class="rx-clist" data-au-covl="' + g[0] + '" hidden><p class="rx-m rx-fgnote">' + g[2] + ".</p>" + L.map(function (c) { return '<div class="rx-frow rx-orow"><div class="rx-fm"><b>' + esc(c.name) + "</b>" + (c.why ? '<span class="rx-m">' + esc(c.why) + "</span>" : "") + '</div><span class="rx-ocause">' + esc(c.cause) + "</span></div>"; }).join("") + "</div>";
+      }).join("") + "</section>";
   }
-  /* v5.12: projected lift, only where there is proof (our client work or research), with its source */
-  /* v5.16: every P0 has a projection; without direct proof it comes from its fix class (research and vendor results on similar fixes) */
+  /* projected lift tags, kept for the Design and Speed tabs and older callers */
   var LIFT_TAG = { "Our client work": "p", "Research": "s", "Vendor case study": "c", "Research, similar fixes": "s", "Vendor results, similar fixes": "c" };
   function liftTags(label) { return String(label || "").split(" + ").map(function (t) { return '<em class="rx-tier ' + (LIFT_TAG[t] || "s") + '">' + esc(t) + "</em>"; }).join(""); }
-  function lift(L) {
-    if (!L || !L.shown) return "";
-    return '<div class="rx-imp"><b>About +' + esc(L.shown) + '%</b><span class="rx-unit">' + esc(L.metric) + "</span>" + liftTags(L.label) + '<span class="rx-src">Source: ' + esc(L.source) + ".</span></div>";
-  }
-  function liftCard(R) {
-    var T = R.lift_total, shown = fixFirst(R.changes || []), rows = [];
-    shown.forEach(function (c, i) { if (c.lift && c.lift.shown) rows.push({ n: i + 1, c: c }); });
-    /* v5.17: the projection and its source sit on each fix card below, not repeated here (Jaanya, 5 Dec) */
-    if (!T) return "";
-    var x = '<article class="rx-card glow rx-impsum">';
-    if (T) x += '<div class="rx-impbig">+' + esc(T.low) + " to " + esc(T.mid) + "%<small>" + esc(T.metric) + ', estimated, if all ' + shown.length + ' are fixed</small></div><p class="rx-m">Based on the ' + esc(T.source.replace(/ \(.*$/, "")) + ", where " + esc(T.metric) + " rose " + esc(T.measured) + "%. " + liftTags(T.label) + "</p>";
-    else x += '<div class="rx-impbig sm">Projected lift<small>for ' + rows.length + " of these fixes, estimated</small></div>";
-    if (false) x += '<div class="rx-improws">' + rows.map(function (r) {
-      return '<div class="rx-improw"><span class="rx-impn">' + r.n + '</span><b>' + esc(r.c.title) + '</b><span class="rx-impv">About +' + esc(r.c.lift.shown) + "% " + esc(r.c.lift.metric) + "</span>" + liftTags(r.c.lift.label) + '<span class="rx-src">' + esc(r.c.lift.source) + "</span></div>";
-    }).join("") + "</div>";
-    return x + '<p class="rx-impnote">Estimates from our past client work, published research and the low end of vendor results, cut down for how strong the proof is. Where a fix has no study of its own, the number comes from similar fixes. Not a promise: real results depend on the page and its traffic.</p></article>';
-  }
-  function liftTotal(T) {
-    if (!T) return "";
-    return '<article class="rx-card glow rx-impsum"><div class="rx-impbig">+' + esc(T.low) + " to " + esc(T.mid) + "%<small>" + esc(T.metric) + ', estimated</small></div><div class="rx-imptxt"><p class="rx-t">If the fixes below are made together.</p><p class="rx-m">Based on a similar product page we redesigned, where ' + esc(T.metric) + " rose " + esc(T.measured) + '%. Estimated from past work, not a promise.</p><div>' + liftTags(T.label) + '</div><p class="rx-m">Source: ' + esc(T.source) + ".</p></div></article>";
-  }
   function fixFirst(list) {
     var marked = list.filter(function (c) { return c.fix_first; });
     return (marked.length ? marked : list).slice(0, 7);
   }
   function changes(list) {
-    if (!list.length) return '<p class="rx-m">No change was confirmed by the second read, so none is listed.</p>';
+    if (!list.length) return '<p class="rv-dim rv-empty">No change was confirmed by the second read, so none is listed.</p>';
     list = fixFirst(list);
-    var M = 7;
-    return '<div class="rx-changes">' + list.map(function (c, i) {
-      return '<article class="rx-card rx-chg' + (i >= M ? " more" : "") + (c.ai && !c.ai.fits ? " rx-misfit" : "") + '" data-ci="' + i + '"' + (i >= M ? " hidden" : "") + '><span class="rx-n">' + (i + 1) + '</span><div class="rx-cm"><h3>' + esc(c.title) + (c.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : "") + (c.ai_check ? ' <em class="rx-aitag" title="Written by AI for this product, not in our library yet">✨ AI</em>' : "") + (c.checked ? ' <em class="rx-dc" title="A second, separate check agreed">✓ Double-checked</em>' : "") + (c.lift && c.lift.shown ? ' <em class="rx-liftchip">About +' + esc(c.lift.shown) + "% " + esc(c.lift.metric) + "</em>" : "") + (c.ai && !c.ai.fits ? ' <em class="rx-aitag bad">AI: doesn’t fit this product</em>' : "") + "</h3>" + (c.ai && !c.ai.fits && c.ai.reason ? '<p class="rx-m rx-aiwhy">' + esc(c.ai.reason) + "</p>" : "") + (c.ai && c.ai.fits && c.ai.title ? '<p class="rx-lib">For this product: <b>' + esc(c.ai.title) + "</b></p>" : "") + (c.change ? '<p class="rx-t">' + esc(c.change) + "</p>" : "") + (c.why ? '<p class="rx-m">' + esc(c.why) + "</p>" : "") + (c.lift && c.lift.shown ? '<p class="rx-liftsrc">' + liftTags(c.lift.label) + "<span>" + esc(c.lift.source) + "</span></p>" : "") + "</div>" +
-        (c.evidence ? '<div class="rx-ev"><span>On the page now</span><p>' + esc(c.evidence) + "</p></div>" : "") + "</article>";
-    }).join("") + "</div>" + (list.length > M ? '<button type="button" class="rx-btn ghost sm" data-au-more>Show ' + (list.length - M) + " more</button>" : "");
+    var max = Math.max.apply(null, list.map(function (c) { return liftV(c.lift); }).concat([0]));
+    return list.map(function (c, i) {
+      var v = liftV(c.lift), mis = c.ai && !c.ai.fits, q = /\?\s*$/.test(c.why || "");
+      var tags = (c.checked ? '<span class="rv-st ok">' + CHECK + "Double-checked</span>" : "") + (c.ai_check ? '<span class="rv-st ai"><i></i>AI check</span>' : "") + (c.from_reviews ? '<span class="rv-st mid"><i></i>From your reviews</span>' : "") + (mis ? '<span class="rv-st bad"><i></i>AI: doesn’t fit this product</span>' : "");
+      return '<article class="rv-fix rx-chg' + (mis ? " rx-misfit" : "") + '" id="rv-fix-' + (i + 1) + '" data-ci="' + i + '"><span class="rv-num">' + (i < 9 ? "0" : "") + (i + 1) + '</span><div class="rv-fm"><div class="rv-ftop"><h3>' + esc(c.title) + "</h3>" + (tags ? '<div class="rv-sts">' + tags + "</div>" : "") + (mis && c.ai.reason ? '<p class="rv-dim">' + esc(c.ai.reason) + "</p>" : "") + "</div>" +
+        '<div class="rv-pair">' + (c.evidence ? '<div class="rv-pan bad"><span>On the page now</span><p>' + esc(c.evidence) + "</p></div>" : "") + (c.change ? '<div class="rv-pan ok"><span>What to do</span><p>' + esc(c.change) + "</p></div>" : "") + "</div>" +
+        '<div class="rv-meta2">' + (c.why ? "<div><span>" + (q ? "Shopper asks" : "Why it matters") + "</span><p>" + (q ? "“" + esc(c.why) + "”" : esc(c.why)) + "</p></div>" : "") + (v ? "<div><span>Why this number" + (/^(Research|Case studies|Client tests?)\b/.test(c.lift.source || "") ? "" : ": " + esc(String(c.lift.label || "").split(" + ").join(" · "))) + '</span><p class="rv-src">' + esc(c.lift.source) + ".</p></div>" : "") + "</div></div>" +
+        '<div class="rv-lift">' + (v ? '<span class="rv-k">Likely lift</span><b>+' + f1(c.lift.shown) + "<small>%</small></b><span>" + esc(c.lift.metric) + ', estimated</span><span class="rv-bar r"><i class="gx" style="width:' + barW(v, max) + '%"></i></span>' : '<span class="rv-k">No estimate yet</span>') + "</div></article>";
+    }).join("");
   }
 
   /* ---------------- Design tab ---------------- */
@@ -216,21 +229,24 @@
   /* ---------------- page ---------------- */
   function render(R) {
     var h = R.header || {}, p = R.product || {}, P = R.pillars || {};
-    var chip = function (k, v) { return v ? "<span><i>" + k + "</i> " + esc(v) + "</span>" : ""; };
-    var sep = '<i class="rx-sep"></i>';
-    var out = '<div class="rx-wrap">';
-    out += '<header class="rx-hero"><div class="rx-id">' + (p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy">' : '<span class="rx-noimg">Photo</span>') + '<div class="rx-idt"><span class="rx-eyebrow">' + esc(h.label || "Page audit") + "</span><h1>" + esc(p.title) + '</h1><div class="rx-meta"><span>' + esc(p.brand) + "</span>" + (p.price ? sep + "<span>" + esc(money(p.price, p.currency)) + "</span>" : "") + sep + "<span>" + esc(p.category) + "</span>" + sep + '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">Open page</a></div></div></div>' +
-      '<div class="rx-bar"><div class="rx-chips">' + chip("Goal", h.goal) + chip("Device", h.device) + chip("Visitors", h.traffic) + chip("Buyer types", String(h.buyers || "").replace(/^Buyer types: /, "").replace(/^assumed from category$/, "From category")) + chip("Sections", /opened every section/i.test(h.reader || "") ? "All opened" : h.reader) + "</div>" +
-      "<p>Three separate reads, no combined score. Findings are likely, not confirmed. <span class=\"rx-info\" tabindex=\"0\" title=\"One page, three reads: CRO, Design and Speed. Findings marked ✓ Double-checked were confirmed by a second, separate check that can verify that kind of finding.\">i</span></p></div></header>";
+    var dot = ' <span class="rv-dot">·</span> ';
+    var meta = [esc(h.label || "Page audit"), esc(p.brand), p.price ? esc(money(p.price, p.currency)) : "", esc(p.category), '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">Open page</a>'].filter(Boolean).join(dot);
+    var ins = [h.goal ? "Goal: " + esc(String(h.goal).toLowerCase()) : "", h.device ? "Device: " + esc(String(h.device).toLowerCase()) : "", h.traffic ? "Visitors: " + esc(String(h.traffic).toLowerCase()) : ""].filter(Boolean).join(dot);
+    var buy = String(h.buyers || "").replace(/^Buyer types: /, "").replace(/^assumed from category$/, "from category");
+    var ins2 = [buy ? "Buyers: " + esc(buy.toLowerCase()) : "", /opened every section/i.test(h.reader || "") ? "All sections opened" : h.reader ? esc(h.reader) : ""].filter(Boolean).join(dot);
+    var nFix = fixFirst(R.changes || []).length;
+    var out = '<div class="rx-wrap rv6">';
+    out += '<div class="rv-top"><header class="rv-head"><div class="rv-id">' + (p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy">' : '<span class="rv-noimg">Photo</span>') + '<div class="rv-idt"><div class="rv-meta">' + meta + "</div><h1>" + esc(p.title) + "</h1></div></div>" +
+      '<div class="rv-ins">' + ins + (ins2 ? "<br>" + ins2 : "") + '<br><span title="One page, three reads: CRO, Design and Speed. Findings marked Double-checked were confirmed by a second, separate check.">Three separate reads, no combined score</span></div></header>';
     /* v5.11: a report built without the real-browser read (it failed three times: a heavy page or a bot check) says so,
        instead of looking as sure as a full read (Rare Carat, 1 Dec: 1 problem from the plain HTML) */
     var reach = (R.coverage && R.coverage.reach) || {};
-    if (reach.fell_back) out += '<p class="rx-partial" role="note" style="margin:16px 0 0;padding:14px 18px;border-radius:14px;background:#1D1512;border:1px solid #5A3A2B;color:#F3D9C9;font-size:14px;line-height:1.5"><b>Partial read.</b> Our real browser could not open this page this time (it was too heavy or showed a bot check), so this audit is built from the page\'s code alone and on-screen checks are under-counted. Run it again in a few minutes for a full read.</p>';
-    out += tabs(P);
+    if (reach.fell_back) out += '<p class="rx-partial rv-partial" role="note"><b>Partial read.</b> Our real browser could not open this page this time (it was too heavy or showed a bot check), so this audit is built from the page\'s code alone and on-screen checks are under-counted. Run it again in a few minutes for a full read.</p>';
+    out += tabs(P) + "</div>";
     out += '<section class="rx-panel" role="tabpanel" id="rx-p-cro" aria-labelledby="rx-t-cro" data-au-panel="cro">' + croPanel(P.customer || {}, R) + "</section>";
     out += '<section class="rx-panel" role="tabpanel" id="rx-p-design" aria-labelledby="rx-t-design" data-au-panel="design" hidden>' + designPanel(P.ui || {}, R.annotations) + "</section>";
     out += '<section class="rx-panel" role="tabpanel" id="rx-p-speed" aria-labelledby="rx-t-speed" data-au-panel="speed" hidden>' + speedPanel(P.speed || {}) + "</section>";
-    out += '<div class="rx-next"><a class="rx-btn primary" href="contact.html">Fix it with TrooCRO</a><button type="button" class="rx-btn ghost" data-au-again>Audit another page</button></div></div>';
+    out += '<div class="rv-cta"><div><b>' + (nFix ? "Want " + (nFix > 1 ? "these " + nFix + " fixes" : "this fix") + " built for you?" : "Want help with this page?") + '</b><span>TrooCRO builds and tests them on your store.</span></div><div class="rv-btns"><a class="rv-btn solid" href="contact.html">Fix it with TrooCRO</a><button type="button" class="rv-btn line" data-au-again>Audit another page</button></div></div></div>';
     return out;
   }
 
@@ -257,6 +273,7 @@
   function wireCro(root) {
     var $$ = function (sel, el) { return [].slice.call((el || root).querySelectorAll(sel)); };
     $$("[data-au-to]").forEach(function (b) { b.addEventListener("click", function () { var t = root.querySelector("#" + b.getAttribute("data-au-to")); if (t) t.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" }); }); });
+    $$("[data-au-dqmore]").forEach(function (b) { b.addEventListener("click", function () { $$("[data-au-dqp]").forEach(function (p) { p.hidden = false; }); b.remove(); }); });
     $$("[data-au-dq]").forEach(function (b) { b.addEventListener("click", function () { var k = b.getAttribute("data-au-dq"); $$("[data-au-dq]").forEach(function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); $$("[data-au-dqp]").forEach(function (p) { p.hidden = p.getAttribute("data-au-dqp") !== k; }); }); });
     var box = root.querySelector("[data-au-fl]");
     if (box) {

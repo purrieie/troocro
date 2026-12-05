@@ -606,3 +606,8 @@ body.an-app a, body.an-app button, body.an-app [role="tab"] { -webkit-tap-highli
 .rx-improw .rx-src { flex: 1 1 100%; padding-left: 32px; font-size: 12px; color: #9A9AA3; }
 .rx-liftchip { font-style: normal; font-size: 12px; font-weight: 500; color: #EDE9FF; border: 1px solid #3A3260; background: #1A1730; padding: 2px 8px; border-radius: 999px; margin-left: 6px; white-space: nowrap; }
 .rx-tier.c { color: #D4D4D8; border: 1px solid #2A2A30; background: #18181B; }
+
+/* v3.5: source of each fix projection, on the fix card */
+.rx-liftsrc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: #8A8A93; }
+.rx-liftsrc .rx-tier { margin-right: 0; }
+.rx-liftsrc span { flex: 1 1 240px; }

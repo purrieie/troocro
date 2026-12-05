@@ -118,11 +118,12 @@
   function liftCard(R) {
     var T = R.lift_total, shown = fixFirst(R.changes || []), rows = [];
     shown.forEach(function (c, i) { if (c.lift && c.lift.shown) rows.push({ n: i + 1, c: c }); });
-    if (!T && !rows.length) return "";
+    /* v5.17: the projection and its source sit on each fix card below, not repeated here (Jaanya, 5 Dec) */
+    if (!T) return "";
     var x = '<article class="rx-card glow rx-impsum">';
     if (T) x += '<div class="rx-impbig">+' + esc(T.low) + " to " + esc(T.mid) + "%<small>" + esc(T.metric) + ', estimated, if all ' + shown.length + ' are fixed</small></div><p class="rx-m">Based on the ' + esc(T.source.replace(/ \(.*$/, "")) + ", where " + esc(T.metric) + " rose " + esc(T.measured) + "%. " + liftTags(T.label) + "</p>";
     else x += '<div class="rx-impbig sm">Projected lift<small>for ' + rows.length + " of these fixes, estimated</small></div>";
-    if (rows.length) x += '<div class="rx-improws">' + rows.map(function (r) {
+    if (false) x += '<div class="rx-improws">' + rows.map(function (r) {
       return '<div class="rx-improw"><span class="rx-impn">' + r.n + '</span><b>' + esc(r.c.title) + '</b><span class="rx-impv">About +' + esc(r.c.lift.shown) + "% " + esc(r.c.lift.metric) + "</span>" + liftTags(r.c.lift.label) + '<span class="rx-src">' + esc(r.c.lift.source) + "</span></div>";
     }).join("") + "</div>";
     return x + '<p class="rx-impnote">Estimates from our past client work, published research and the low end of vendor results, cut down for how strong the proof is. Where a fix has no study of its own, the number comes from similar fixes. Not a promise: real results depend on the page and its traffic.</p></article>';
@@ -140,7 +141,7 @@
     list = fixFirst(list);
     var M = 7;
     return '<div class="rx-changes">' + list.map(function (c, i) {
-      return '<article class="rx-card rx-chg' + (i >= M ? " more" : "") + (c.ai && !c.ai.fits ? " rx-misfit" : "") + '" data-ci="' + i + '"' + (i >= M ? " hidden" : "") + '><span class="rx-n">' + (i + 1) + '</span><div class="rx-cm"><h3>' + esc(c.title) + (c.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : "") + (c.ai_check ? ' <em class="rx-aitag" title="Written by AI for this product, not in our library yet">✨ AI</em>' : "") + (c.checked ? ' <em class="rx-dc" title="A second, separate check agreed">✓ Double-checked</em>' : "") + (c.lift && c.lift.shown ? ' <em class="rx-liftchip">About +' + esc(c.lift.shown) + "% " + esc(c.lift.metric) + "</em>" : "") + (c.ai && !c.ai.fits ? ' <em class="rx-aitag bad">AI: doesn’t fit this product</em>' : "") + "</h3>" + (c.ai && !c.ai.fits && c.ai.reason ? '<p class="rx-m rx-aiwhy">' + esc(c.ai.reason) + "</p>" : "") + (c.ai && c.ai.fits && c.ai.title ? '<p class="rx-lib">For this product: <b>' + esc(c.ai.title) + "</b></p>" : "") + (c.change ? '<p class="rx-t">' + esc(c.change) + "</p>" : "") + (c.why ? '<p class="rx-m">' + esc(c.why) + "</p>" : "") + "</div>" +
+      return '<article class="rx-card rx-chg' + (i >= M ? " more" : "") + (c.ai && !c.ai.fits ? " rx-misfit" : "") + '" data-ci="' + i + '"' + (i >= M ? " hidden" : "") + '><span class="rx-n">' + (i + 1) + '</span><div class="rx-cm"><h3>' + esc(c.title) + (c.from_reviews ? ' <em class="rx-rev">From your reviews</em>' : "") + (c.ai_check ? ' <em class="rx-aitag" title="Written by AI for this product, not in our library yet">✨ AI</em>' : "") + (c.checked ? ' <em class="rx-dc" title="A second, separate check agreed">✓ Double-checked</em>' : "") + (c.lift && c.lift.shown ? ' <em class="rx-liftchip">About +' + esc(c.lift.shown) + "% " + esc(c.lift.metric) + "</em>" : "") + (c.ai && !c.ai.fits ? ' <em class="rx-aitag bad">AI: doesn’t fit this product</em>' : "") + "</h3>" + (c.ai && !c.ai.fits && c.ai.reason ? '<p class="rx-m rx-aiwhy">' + esc(c.ai.reason) + "</p>" : "") + (c.ai && c.ai.fits && c.ai.title ? '<p class="rx-lib">For this product: <b>' + esc(c.ai.title) + "</b></p>" : "") + (c.change ? '<p class="rx-t">' + esc(c.change) + "</p>" : "") + (c.why ? '<p class="rx-m">' + esc(c.why) + "</p>" : "") + (c.lift && c.lift.shown ? '<p class="rx-liftsrc">' + liftTags(c.lift.label) + "<span>" + esc(c.lift.source) + "</span></p>" : "") + "</div>" +
         (c.evidence ? '<div class="rx-ev"><span>On the page now</span><p>' + esc(c.evidence) + "</p></div>" : "") + "</article>";
     }).join("") + "</div>" + (list.length > M ? '<button type="button" class="rx-btn ghost sm" data-au-more>Show ' + (list.length - M) + " more</button>" : "");
   }

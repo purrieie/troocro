@@ -108,7 +108,8 @@
       }).join("") + "</div></section>";
   }
   /* v5.12: projected lift, only where there is proof (our client work or research), with its source */
-  var LIFT_TAG = { "Our client work": "p", "Research": "s", "Vendor case study": "c" };
+  /* v5.16: every P0 has a projection; without direct proof it comes from its fix class (research and vendor results on similar fixes) */
+  var LIFT_TAG = { "Our client work": "p", "Research": "s", "Vendor case study": "c", "Research, similar fixes": "s", "Vendor results, similar fixes": "c" };
   function liftTags(label) { return String(label || "").split(" + ").map(function (t) { return '<em class="rx-tier ' + (LIFT_TAG[t] || "s") + '">' + esc(t) + "</em>"; }).join(""); }
   function lift(L) {
     if (!L || !L.shown) return "";
@@ -124,7 +125,7 @@
     if (rows.length) x += '<div class="rx-improws">' + rows.map(function (r) {
       return '<div class="rx-improw"><span class="rx-impn">' + r.n + '</span><b>' + esc(r.c.title) + '</b><span class="rx-impv">About +' + esc(r.c.lift.shown) + "% " + esc(r.c.lift.metric) + "</span>" + liftTags(r.c.lift.label) + '<span class="rx-src">' + esc(r.c.lift.source) + "</span></div>";
     }).join("") + "</div>";
-    return x + '<p class="rx-impnote">Estimates from our past client work and published research, cut down for how strong the proof is. Not a promise: real results depend on the page and its traffic.</p></article>';
+    return x + '<p class="rx-impnote">Estimates from our past client work, published research and the low end of vendor results, cut down for how strong the proof is. Where a fix has no study of its own, the number comes from similar fixes. Not a promise: real results depend on the page and its traffic.</p></article>';
   }
   function liftTotal(T) {
     if (!T) return "";

@@ -697,7 +697,7 @@
       '</div><div class="ag-nowrow" data-ag-now aria-live="polite" hidden></div></section><div class="ag-log an-spot"><div class="ag-log-h"><b>Progress</b></div><ol data-ag-log aria-live="polite"></ol></div>' +
       '</div></div></div></section>';
     doc.body.setAttribute("data-an-view", "scan"); doc.body.removeAttribute("data-view"); window.scrollTo(0, 0);
-    t0 = Date.now();
+    t0 = Date.now(); notified = false;
     SH = { st: {}, at: {}, lastDone: 0, target: { reader: "run", speed: "run" }, done: false, page: null };
     clearInterval(tickT);
     tickT = setInterval(function () { var e = $("[data-s-time]"); if (!e) return clearInterval(tickT); e.textContent = fmt((Date.now() - t0) / 1000) + " elapsed"; eta(); }, 500);
@@ -723,8 +723,25 @@
       h.textContent = HOLD[holdI++ % HOLD.length]; h.classList.add("in");
     }
   }
+  /* a clock that keeps ticking in a background tab (browsers slow plain timers there to about once a minute) */
+  var TK = null, TQ = [], TID = 0;
+  function later(fn, ms) {
+    if (TK === null) {
+      try { TK = new Worker("assets/js/tick.js"); TK.onmessage = function () { var now = Date.now(), due = TQ.filter(function (x) { return x.at <= now; }); TQ = TQ.filter(function (x) { return x.at > now; }); due.forEach(function (x) { x.fn(); }); }; }
+      catch (e) { TK = false; }
+    }
+    if (!TK) return setTimeout(fn, ms);
+    var id = "t" + (++TID); TQ.push({ id: id, at: Date.now() + ms, fn: fn }); return id;
+  }
+  function cancel(id) { if (typeof id === "string") TQ = TQ.filter(function (x) { return x.id !== id; }); else clearTimeout(id); }
+  /* the service worker shows the notification (phones cannot use new Notification) and opens the report when it is tapped */
+  function swReg() {
+    try { if (navigator.serviceWorker) return navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; }).catch(function () { return null; }); } catch (e) {}
+    return Promise.resolve(null);
+  }
+  var notified = false;
   function wantNotify(btn) {
-    NOTIFY = true; btn.disabled = true;
+    NOTIFY = true; btn.disabled = true; swReg();
     var said = function (ok) { btn.textContent = ok ? "We will notify you" : "We will flag this tab"; };
     try {
       if (win.Notification && Notification.permission === "granted") return said(true);
@@ -733,8 +750,17 @@
     said(false);
   }
   function notifyReady() {
-    if (!NOTIFY || !doc.hidden) return;
-    try { if (win.Notification && Notification.permission === "granted") { var n = new Notification("Your TrooCRO report is ready", { body: hostOf(URL0) || "" }); n.onclick = function () { win.focus(); n.close(); }; } } catch (e) {}
+    var away = doc.hidden || (doc.hasFocus && !doc.hasFocus());
+    if (!NOTIFY || notified || !away) return;
+    notified = true;
+    var title = "Your TrooCRO report is ready", opts = { body: (hostOf(URL0) || "Your page") + ": open it to see what to fix first.", tag: "troocro-" + (JOB || ""), data: { url: location.href } };
+    var plain = function () { try { var n = new Notification(title, opts); n.onclick = function () { win.focus(); n.close(); }; } catch (e) {} };
+    try {
+      if (win.Notification && Notification.permission === "granted") {
+        swReg().then(function (reg) { if (reg && reg.showNotification) reg.showNotification(title, opts).catch(plain); else plain(); });
+      }
+    } catch (e) {}
+    if (!doc.hidden) return;
     clearInterval(flashT); var on = false;
     flashT = setInterval(function () {
       if (!doc.hidden) { clearInterval(flashT); doc.title = readyTitle || "TrooCRO Lite"; return; }
@@ -800,7 +826,7 @@
     li.innerHTML = '<span class="tm">' + fmt((Date.now() - t0) / 1000) + '</span><span class="bd">' + (info ? "Info" : "Done") + '</span><span class="tx"><b>' + esc(text) + "</b>" + (extra ? "<em>" + esc(extra) + "</em>" : "") + '</span><span class="who">' + esc(a.name) + "</span>";
     list.insertBefore(li, list.firstChild);
   }
-  function stopScan() { clearTimeout(timer); clearInterval(tickT); clearInterval(showT); clearInterval(curT); }
+  function stopScan() { cancel(timer); clearInterval(tickT); clearInterval(showT); clearInterval(curT); }
   function failed(reason) {
     stopScan(); history.replaceState(null, "", location.pathname);
     main.innerHTML = START; doc.body.setAttribute("data-an-view", "start"); doc.body.removeAttribute("data-view"); bindStart();
@@ -810,27 +836,32 @@
     if (!quiet && !$("[data-ag-log]")) scan();
     var misses = 0;
     var tick = function () {
-      if (!JOB) return (timer = setTimeout(tick, 1500));
+      if (!JOB) return (timer = later(tick, 1500));
       post("job", { job: JOB, answers: answers(), shot: !SHOT && shotAsk < 4 && SH && SH.st.reader ? 1 : 0 }).then(function (j) {
         if (j && j.shot && /^data:image\//.test(j.shot)) SHOT = j.shot; else if (j && j.page && SH && SH.st.reader) shotAsk++;
         if (!j.ok) {
           if (j.missing || ++misses > 5) return failed(j.reason || "That audit was not found. Run the page again.");
-          return (timer = setTimeout(tick, 5000));
+          return (timer = later(tick, 5000));
         }
         misses = 0;
         if (j.step === "failed") return failed(j.reason || "The audit could not finish. Please try again.");
         if (j.step === "done" && j.report) {
           REPORT = j.report;
           if (quiet || !$("[data-ag-log]")) { stopScan(); return show("cro"); } /* a reopened link or new numbers: straight to the report */
-          return target(j); /* the scan screen plays out its last steps, then opens the report */
+          target(j); /* the scan screen plays out its last steps, then opens the report */
+          if (doc.hidden || (doc.hasFocus && !doc.hasFocus())) { /* nobody is watching: tell them now, and skip the animation */
+            notifyReady();
+            if (doc.hidden && SH) { AGENTS.forEach(function (a) { if (SH.st[a.id] !== "done") setAg(a.id, "done"); }); SH.pinned = true; SH.pinnedAt = 0; step(); }
+          }
+          return;
         }
         if (quiet && !$("[data-ag-log]")) scan();
         quiet = false;
         target(j);
-        timer = setTimeout(tick, 3000);
+        timer = later(tick, 3000);
       });
     };
-    clearTimeout(timer); tick();
+    cancel(timer); tick();
   }
   function show(tab) {
     if (!REPORT) return;

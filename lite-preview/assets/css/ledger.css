@@ -377,3 +377,7 @@ body[data-view="report"] .announce, body[data-view="report"] .nav-pill.main, bod
   .lr-tab.on { background: rgba(139,107,247,.14); border-color: #8B6BF7 !important; color: #fff; font-weight: 600; box-shadow: 0 0 0 3px rgba(139,107,247,.12); }
 }
 @media (max-width: 900px) { .lr-tab.on { background: #1C1633; } }
+/* the announce bar is hidden on the report, so the header moves up into its place */
+body[data-view="report"] .site-header { top: 0 !important; }
+.lr { padding-top: 78px; }
+@media (max-width: 900px) { .lr { padding-top: 70px; } }

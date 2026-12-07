@@ -369,3 +369,11 @@ body[data-view="report"] .announce, body[data-view="report"] .nav-pill.main, bod
   .lr-how .lr-lline p { order: 3; }
   .lr-how .lr-lline p.lr-dim { order: 4; }
 }
+/* phone tabs v2: three separate cards, the open one in Troopod purple */
+@media (max-width: 900px) {
+  .lr-tabs { gap: 8px; padding: 0; border: 0; background: none; border-radius: 0; }
+  .lr-tab { align-items: flex-start; gap: 4px; padding: 11px 12px 12px; border: 1px solid rgba(255,255,255,.1) !important; border-radius: 12px; background: #101015; font-size: 14px; font-weight: 500; color: #A09DAD; text-align: left; }
+  .lr-tab em { font-size: 13px; font-weight: 500; }
+  .lr-tab.on { background: rgba(139,107,247,.14); border-color: #8B6BF7 !important; color: #fff; font-weight: 600; box-shadow: 0 0 0 3px rgba(139,107,247,.12); }
+}
+@media (max-width: 900px) { .lr-tab.on { background: #1C1633; } }

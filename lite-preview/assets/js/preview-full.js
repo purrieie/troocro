@@ -118,6 +118,8 @@
     var cro = $('[data-au-panel="cro"]', root);
     if (cro) cro.insertAdjacentHTML("afterbegin", summary()); else root.insertAdjacentHTML("afterbegin", summary());
     annotateFixes(root);
+    /* Lite does not show All findings or Coverage (the live Lite never sends them) */
+    ["rx-findings", "rx-coverage"].forEach(function (id) { var el = doc.getElementById(id); if (el) el.parentNode.removeChild(el); $$('[data-au-to="' + id + '"]', root).forEach(function (b) { b.parentNode.removeChild(b); }); });
     doc.body.setAttribute("data-an-view", "report");
     window.scrollTo(0, 0);
   }

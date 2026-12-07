@@ -5,3 +5,6 @@
 .qz-findnote { color: var(--muted, #A09DAD); font-size: 14px; }
 .qz-live .browser { margin-bottom: 14px; }
 .qz-live .browser .bview { display: none; }
+.lt-scan-note { margin-top: 14px; }
+.lt-scan-note { order: 99; }
+[data-panel="scan"] .ag-page { width: 100%; }

@@ -201,27 +201,82 @@
     startAudit().then(function (j) { if (j && j.ok === false) return failed(j.reason || "Could not start the audit."); follow(); });
     scan();
   }
-  var STEPS = ["Opening your page like a shopper on a phone", "Reading every section and the reviews", "Checking it against the questions buyers ask", "Placing each fix on your phone screens"];
-  var timer = 0, t0 = 0;
+  /* the scan screen: TrooCRO agents at work. Only the overall steps show, never the checks or engine data. */
+  var AGENTS = [
+    { id: "reader", name: "Reader", role: "Opens your page on a phone", c: "#CBBEFD", run: "Opening your page like a shopper on a phone", done: "Page opened" },
+    { id: "speed", name: "Speed", role: "Times your page on a phone", c: "#E5A93D", run: "Timing how fast it loads on a phone", done: "Speed measured" },
+    { id: "buyers", name: "Buyers", role: "Reads what buyers ask", c: "#EF6B57", run: "Reading reviews and what buyers worry about", done: "Buyer doubts found" },
+    { id: "conv", name: "Conversion", role: "Checks the page for your category", c: "#8B6BF7", run: "Checking the page for your category", done: "Page checked" },
+    { id: "plan", name: "Planner", role: "Ranks what to fix first", c: "#4CC38A", run: "Ranking fixes and marking them on your screens", done: "Report ready" }
+  ];
+  var agSt = {}, logged = {}, timer = 0, tickT = 0, t0 = 0;
+  function fmt(sec) { sec = Math.max(0, sec | 0); return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); }
   function scan() {
-    main.innerHTML = '<section data-panel="scan" aria-live="polite"><div class="wrap lt-scan"><span class="eyebrow">Auditing</span><h2>Reading your page</h2><div class="lt-url">' + esc(URL0.replace(/^https?:\/\/(www\.)?/, "")) + '</div><ol class="lt-steps" data-lt-steps></ol>' +
-      '<div class="lt-time">Elapsed <span data-lt-time>0:00</span>. This takes about 3 minutes. You can close this tab and open this link again later; the audit keeps running.</div></div></section>';
+    agSt = {}; logged = {}; paintScan.pic = 0;
+    var pr = (PEEK && PEEK.product) || {}, host = URL0.replace(/^https?:\/\/(www\.)?/, "").split("/")[0] || "your page";
+    main.innerHTML = '<section data-panel="scan" aria-labelledby="an-scan-title"><div class="wrap ag ag2"><div class="ag-v2">' +
+      '<div class="ag-phonecard an-spot an-glow"><div class="ag-canvas"><div class="bbar"><i></i><i></i><i></i><span class="url">' + esc(URL0.replace(/^https?:\/\/(www\.)?/, "")) + '</span><span class="ag-livepill"><b></b>Live</span></div>' +
+      '<div class="ag-view"><div class="ag-page is-pdp" data-lt-page>' + pagePic(pr.title, pr.price, host) + '</div><div class="ag-sweep on" aria-hidden="true"></div></div></div></div>' +
+      '<div class="ag-right"><div class="ag-top"><div><span class="eyebrow">TrooCRO agents at work</span><h2 class="h2" id="an-scan-title"><span data-s-verb>Reading</span> <b>' + esc(host) + '</b></h2></div>' +
+      '<div class="ag-top-r"><span class="ag-pill an-tag live" data-s-status>Scanning</span><span class="ag-pill" data-s-time>0:00</span><span class="ag-pill" data-s-pct>0% done</span></div></div>' +
+      '<div class="ag-prog" role="progressbar" aria-label="Scan progress" aria-valuemin="0" aria-valuemax="100" data-s-barwrap><i data-s-bar></i></div>' +
+      '<section class="ag-team an-spot" aria-label="Your agents"><div class="ag-team-h"><b>Your agents</b><span class="an-label" data-ag-active>Starting</span></div><div class="ag-roster">' +
+      AGENTS.map(function (a) { return '<div class="ag-a" data-ag="' + a.id + '" style="--c:' + a.c + '" title="' + esc(a.role) + '"><div class="ag-a-t"><span class="ag-av"><b>' + esc(a.name.charAt(0)) + '</b><i></i></span><b class="ag-nm">' + esc(a.name) + '</b></div><span class="ag-st">Queued</span><i class="ag-pb"><em data-ag-pb></em></i><div class="ag-a-s" data-ag-s>' + esc(a.role) + "</div></div>"; }).join("") +
+      '</div></section><div class="ag-log an-spot"><div class="ag-log-h"><b>Progress</b></div><ol data-ag-log aria-live="polite"></ol></div>' +
+      '<p class="an-note lt-scan-note">This takes about 3 minutes. You can close this tab and open this link again later; the audit keeps running.</p></div></div></div></section>';
     doc.body.setAttribute("data-an-view", "scan"); doc.body.removeAttribute("data-view"); window.scrollTo(0, 0);
-    t0 = Date.now(); paintScan(0, 0);
+    t0 = Date.now(); clearInterval(tickT);
+    tickT = setInterval(function () { var e = $("[data-s-time]"); if (!e) return clearInterval(tickT); e.textContent = fmt((Date.now() - t0) / 1000) + " elapsed"; }, 500);
+    setAg("reader", "run");
   }
-  function paintScan(stage, age) {
-    var list = $("[data-lt-steps]");
-    if (list) list.innerHTML = STEPS.map(function (s, i) { return '<li class="' + (i < stage ? "done" : i === stage ? "on" : "") + '"><i></i>' + esc(s) + "</li>"; }).join("");
-    var t = $("[data-lt-time]"); if (t) t.textContent = Math.floor(age / 60) + ":" + String(age % 60).padStart(2, "0");
+  function pagePic(title, price, host) {
+    return '<div class="pg-nav"><span class="logo">' + esc(String(host || "").split(".")[0]) + '</span><span class="links"><i></i><i></i><i></i><i></i></span><span class="icons"><i></i><i></i></span></div>' +
+      '<div class="pg-pdp"><div class="pg-img"><div class="thumbs"><i></i><i></i><i></i></div></div><div class="pg-info"><div class="pg-crumb"><i></i><i></i></div><div class="pg-title">' + esc(String(title || "Your product").slice(0, 70)) + '</div><div class="pg-rate"><span class="st">★★★★★</span><i></i></div>' +
+      '<div class="pg-price">' + (price ? "<b>" + esc(money(price)) + "</b>" : '<b class="sk"></b>') + '<s></s></div><div class="pg-var"><i></i><i></i><i></i></div><div class="pg-cta">Add to cart</div><div class="pg-trust"><i></i><i></i><i></i></div></div></div>' +
+      '<div class="pg-sec"><i></i><i></i><i style="width:60%"></i></div>';
+  }
+  function setAg(id, st) {
+    if (agSt[id] === st) return; agSt[id] = st;
+    var a = AGENTS.filter(function (x) { return x.id === id; })[0], row = $('[data-ag="' + id + '"]'); if (!row || !a) return;
+    row.classList.remove("run", "done"); row.classList.add(st);
+    $(".ag-st", row).textContent = st === "run" ? "Working" : "Done";
+    $("[data-ag-s]", row).textContent = st === "run" ? a.run : a.done;
+    $("[data-ag-pb]", row).style.width = st === "done" ? "100%" : "45%";
+    if (st === "done") logLine(a, a.done); else if (st === "run" && id !== "reader") logLine(a, a.run);
+    var done = AGENTS.filter(function (x) { return agSt[x.id] === "done"; }).length, run = AGENTS.filter(function (x) { return agSt[x.id] === "run"; });
+    var pct = Math.round(100 * (done + 0.4 * run.length) / AGENTS.length);
+    $("[data-s-bar]").style.width = pct + "%"; $("[data-s-pct]").textContent = pct + "% done"; $("[data-s-barwrap]").setAttribute("aria-valuenow", pct);
+    $("[data-ag-active]").textContent = done === AGENTS.length ? "All done" : done + " done, " + run.length + " working";
+    var verb = $("[data-s-verb]"); if (verb) verb.textContent = id === "plan" && st === "run" ? "Ranking fixes for" : agSt.reader === "done" ? "Checking" : "Reading";
+  }
+  function logLine(a, text, extra) {
+    var key = a.id + ":" + text; if (logged[key]) return; logged[key] = 1;
+    var list = $("[data-ag-log]"); if (!list) return;
+    var prev = $(".ag-l.now", list); if (prev) prev.classList.remove("now");
+    var li = doc.createElement("li"); li.className = "ag-l act now"; li.style.setProperty("--c", a.c);
+    li.innerHTML = '<span class="tm">' + fmt((Date.now() - t0) / 1000) + '</span><span class="bd">Step</span><span class="tx"><b>' + esc(text) + "</b>" + (extra ? "<em>" + esc(extra) + "</em>" : "") + '</span><span class="who">' + esc(a.name) + "</span>";
+    list.insertBefore(li, list.firstChild);
+  }
+  function paintScan(j) {
+    var p = j.progress || {}, P = p.parts || {}, pg = j.page;
+    if (j.age_s) t0 = Math.min(t0, Date.now() - j.age_s * 1000);
+    if (pg && pg.title && !paintScan.pic) { paintScan.pic = 1; var el = $("[data-lt-page]"); if (el) el.innerHTML = pagePic(pg.title, pg.price, URL0.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]); }
+    if (p.read) { if (agSt.reader !== "done") { setAg("reader", "done"); var r = AGENTS[0]; if (pg && pg.browser) logLine(r, "Read in a real phone browser", "Every collapsed section opened" + (pg.postcode ? ", delivery checked for " + pg.postcode : "")); } }
+    ["speed", "buyers", "conv"].forEach(function (id) {
+      var k = id === "buyers" ? "customer" : id === "conv" ? "grade" : "speed";
+      if (P[k]) setAg(id, "done"); else if (p.read || (id === "speed" && j.age_s > 15)) setAg(id, "run");
+    });
+    if (j.step === "report") setAg("plan", "run");
+    if (j.step === "done") { AGENTS.forEach(function (a) { setAg(a.id, "done"); }); var s = $("[data-s-status]"); if (s) { s.textContent = "Done"; s.classList.remove("live"); } var sw = $(".ag-sweep"); if (sw) sw.classList.remove("on"); }
   }
   function failed(reason) {
-    clearTimeout(timer); history.replaceState(null, "", location.pathname);
+    clearTimeout(timer); clearInterval(tickT); history.replaceState(null, "", location.pathname);
     main.innerHTML = START; doc.body.setAttribute("data-an-view", "start"); doc.body.removeAttribute("data-view"); bindStart();
     var err = $("[data-lt-err]"); if (err) { err.textContent = reason; err.hidden = false; }
     var inp = $("#lt-url"); if (inp && URL0) inp.value = URL0.replace(/^https?:\/\//, "");
   }
   function follow(quiet) {
-    if (!quiet && !$("[data-lt-steps]")) scan();
+    if (!quiet && !$("[data-ag-log]")) scan();
     var misses = 0;
     var tick = function () {
       if (!JOB) return (timer = setTimeout(tick, 1500));
@@ -232,11 +287,14 @@
         }
         misses = 0;
         if (j.step === "failed") return failed(j.reason || "The audit could not finish. Please try again.");
-        if (j.step === "done" && j.report) { REPORT = j.report; return show("cro"); }
-        if (quiet) scan();
+        if (j.step === "done" && j.report) {
+          REPORT = j.report;
+          if (quiet || !$("[data-ag-log]")) return show("cro");
+          paintScan(j); return (timer = setTimeout(function () { show("cro"); }, 1400));
+        }
+        if (quiet && !$("[data-ag-log]")) scan();
         quiet = false;
-        var p = j.progress || {}, stage = !p.read ? (j.age_s > 20 ? 1 : 0) : p.of && p.done >= p.of ? 3 : 2;
-        paintScan(stage, j.age_s || Math.round((Date.now() - t0) / 1000));
+        paintScan(j);
         timer = setTimeout(tick, 4000);
       });
     };

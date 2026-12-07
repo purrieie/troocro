@@ -689,7 +689,7 @@
       '<div class="ag-nowcheck" data-ag-nowcheck hidden><div><span>Now checking</span><b data-ag-nc-t></b></div><em data-ag-nc-a></em></div></div>' +
       '<div class="ag-right"><div class="ag-top"><div><span class="eyebrow">TrooCRO agents at work</span><h2 class="h2" id="an-scan-title"><span data-s-verb>Reading</span> <b>' + esc(host) + '</b></h2></div>' +
       '<div class="ag-top-r"><span class="ag-pill an-tag live" data-s-status>Scanning</span><span class="ag-pill" data-s-time>0:00</span><span class="ag-pill" data-s-pct>0% done</span></div></div>' +
-      '<div class="lt-eta" data-eta><div class="lt-eta-t"><b data-eta-h>Usually takes around 3 minutes</b><span data-eta-s>Keep this tab open, or come back to this link later. The audit keeps running.</span></div>' +
+      '<div class="lt-eta" data-eta><div class="lt-eta-t"><b data-eta-h>Usually takes around 3 minutes</b><span data-eta-s hidden></span></div>' +
       '<button type="button" class="lt-eta-b" data-eta-n>Notify me when it is ready</button></div>' +
       '<div class="ag-prog" role="progressbar" aria-label="Scan progress" aria-valuemin="0" aria-valuemax="100" data-s-barwrap><i data-s-bar></i></div>' +
       '<section class="ag-team an-spot" aria-label="Your agents"><div class="ag-team-h"><b>Your agents</b><span class="an-label" data-ag-active>Starting</span></div><div class="ag-roster">' +
@@ -714,10 +714,10 @@
   function eta() {
     var box = $("[data-eta]"); if (!box || !SH) return;
     var h = $("[data-eta-h]", box), s = $("[data-eta-s]", box), secs = (Date.now() - t0) / 1000;
-    if (SH.finished) { box.classList.remove("over"); box.classList.add("ready"); h.textContent = "Done. Opening your report."; s.textContent = "Took " + fmt(secs) + "."; return; }
+    if (SH.finished) { box.classList.remove("over"); box.classList.add("ready"); h.textContent = "Done. Opening your report."; s.textContent = "Took " + fmt(secs) + "."; s.hidden = false; return; }
     doc.title = "Scanning " + fmt(secs) + " | TrooCRO Lite";
     if (secs < 180) return;
-    if (!box.classList.contains("over")) { box.classList.add("over"); holdAt = 0; s.textContent = "This page is taking a little longer than usual. Your report is nearly written."; box.onclick = function (e) { if (!e.target.closest("button")) holdAt = 0; }; }
+    if (!box.classList.contains("over")) { box.classList.add("over"); holdAt = 0; s.textContent = "This page is taking a little longer than usual. Your report is nearly written."; s.hidden = false; box.onclick = function (e) { if (!e.target.closest("button")) holdAt = 0; }; }
     if (Date.now() - holdAt >= 6000) {
       holdAt = Date.now(); h.classList.remove("in"); void h.offsetWidth;
       h.textContent = HOLD[holdI++ % HOLD.length]; h.classList.add("in");

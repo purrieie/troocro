@@ -269,3 +269,13 @@ body[data-view="report"] .announce, body[data-view="report"] .nav-pill.main, bod
   .lr-hero .lr-h { font-size: 30px; }
 }
 @media (max-width: 900px) { .lr { padding-top: 112px; } } .lr-stats .d { font-size: 12px; line-height: inherit; }
+/* section headings stand out: larger, bolder, purple marker, a rule above each section */
+.lr-sec { margin-top: 60px; padding-top: 30px; border-top: 1px solid rgba(255,255,255,.1); }
+.lr-sh { margin-bottom: 22px; }
+.lr-sh h2 { display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 700; letter-spacing: -.015em; color: #fff; }
+.lr-sh h2::before { content: ""; flex: none; width: 4px; height: 26px; border-radius: 2px; background: linear-gradient(180deg, #A68EFA, #6A4BE6); }
+.lr-sh > span { color: #CFCCD9; }
+.lr-card { margin-top: 60px; }
+.lr-card .lr-sh h2 { font-size: 24px; }
+.lr-others { border-top: 1px solid rgba(255,255,255,.1); }
+@media (max-width: 900px) { .lr-sh h2 { font-size: 23px; } .lr-sh h2::before { height: 22px; } .lr-sec { margin-top: 44px; padding-top: 24px; } }

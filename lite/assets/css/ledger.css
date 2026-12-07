@@ -381,3 +381,6 @@ body[data-view="report"] .announce, body[data-view="report"] .nav-pill.main, bod
 body[data-view="report"] .site-header { top: 0 !important; }
 .lr { padding-top: 78px; }
 @media (max-width: 900px) { .lr { padding-top: 70px; } }
+
+/* a fix the engine could not place on a screenshot: the text takes the full width */
+.lr-fix.noshot { display: block; }

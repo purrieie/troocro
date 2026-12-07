@@ -138,7 +138,7 @@
     var v = c.lift && +c.lift.shown, asked = /\?\s*$/.test(c.why || "");
     var tag = c.checked ? '<span class="lr-tag g">Double-checked</span>' : c.ai_check ? '<span class="lr-tag p">AI check</span>' : c.from_reviews ? '<span class="lr-tag p">From reviews</span>' : "";
     var proof = c.lift && c.lift.source ? (/client/i.test(c.lift.label || "") ? "Our client work: " : "") + c.lift.source : "";
-    return '<article class="lr-fix">' + (shot ? '<div class="lr-fix-shot">' + shot + "</div>" : "") + '<div class="lr-fix-body"><div class="lr-fix-top"><div><h3><span>0' + (i + 1) + "</span>" + esc(c.title) + "</h3>" + tag + "</div>" +
+    return '<article class="lr-fix' + (shot ? "" : " noshot") + '">' + (shot ? '<div class="lr-fix-shot">' + shot + "</div>" : "") + '<div class="lr-fix-body"><div class="lr-fix-top"><div><h3><span>0' + (i + 1) + "</span>" + esc(c.title) + "</h3>" + tag + "</div>" +
       (v ? '<div class="lr-lift"><b>+' + v.toFixed(1) + "%</b><small>" + esc((c.lift.metric || "conversion")) + ", estimated</small></div>" : "") + "</div>" +
       '<div class="lr-grid"><div class="lr-cell r"><span>On the page now</span><p>' + esc(c.evidence) + '</p></div><div class="lr-cell g"><span>What to do</span><p>' + esc(c.change) + "</p></div>" +
       '<div class="lr-cell n"><span>' + (asked ? "Shopper asks" : "Why it matters") + "</span><p>" + esc(c.why) + "</p></div>" + (proof ? '<div class="lr-cell p"><span>Proof</span><p>' + esc(proof) + "</p></div>" : "") + "</div></div></article>";

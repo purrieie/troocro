@@ -86,6 +86,7 @@
     var cat = catNow(); if (personasFor === cat) return; personasFor = cat;
     post("personas", { url: URL0, category: cat }).then(function (j) {
       if (personasFor !== cat) return;
+      if (!j.ok || !(j.personas || []).length) { personasFor = ""; return; } /* try again when the question shows */
       personas = (j.personas || []).map(function (p) { return [p.id, p.label, p.worry]; });
       QS[BUYERS].opts = personas;
       QA.buyers = QA.buyers.filter(function (v) { return personas.some(function (p) { return p[0] === v; }); });
@@ -144,6 +145,7 @@
     $$("[data-qz-prog] i").forEach(function (b, k) { b.className = k < i ? "done" : k === i ? "cur" : ""; });
     $("[data-qz-count]").textContent = (i + 1) + " of " + QS.length;
     $("[data-qz-back]").classList.toggle("is-off", i === 0);
+    if (q.multi && !q.opts.length && URL0) { loadPersonas(); clearTimeout(renderQ.t); renderQ.t = setTimeout(function () { if (qi === i && doc.body.getAttribute("data-an-view") === "questions" && !QS[i].opts.length) renderQ(i); }, 3000); }
   }
   function choose(v) {
     var q = QS[qi]; if (!q || q.type === "comp") return;

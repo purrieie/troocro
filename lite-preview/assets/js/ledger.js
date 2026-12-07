@@ -72,7 +72,7 @@
   function head(tab) {
     var meta = ["Page audit", P.brand, price ? money(price) : "", P.category, "Goal: " + String((R.header || {}).goal || "conversion").toLowerCase(), "Device: " + String((R.header || {}).device || "phone").toLowerCase()].filter(Boolean).join("  ·  ");
     var t = function (id, label, val, cls) { return '<button type="button" class="lr-tab' + (tab === id ? " on" : "") + '" data-tab="' + id + '">' + label + ' <em class="' + cls + '">' + val + "</em></button>"; };
-    return '<header class="lr-head"><div class="lr-meta">' + esc(meta) + '</div><div class="lr-titlerow"><h1>' + (P.logo ? '<span class="lr-logo"><img src="' + esc(P.logo) + '" alt="' + esc(P.brand || "Brand") + '" loading="lazy"></span>' : "") + "<span>" + esc(P.title || "Your product page") + '</span></h1><span class="lr-note">Three separate reads, no combined score</span></div>' +
+    return '<header class="lr-head"><div class="lr-meta"><span class="lr-dt">' + esc(meta) + '</span><span class="lr-ph">' + esc(["Page audit", P.brand, price ? money(price) : ""].filter(Boolean).join("  ·  ")) + '</span></div><div class="lr-titlerow"><h1>' + (P.logo ? '<span class="lr-logo"><img src="' + esc(P.logo) + '" alt="' + esc(P.brand || "Brand") + '" loading="lazy"></span>' : "") + "<span>" + esc(P.title || "Your product page") + '</span></h1><span class="lr-note">Three separate reads, no combined score</span></div>' +
       '<nav class="lr-tabs" aria-label="Report reads">' + t("cro", "CRO", MISS + " doubts", "r") + t("design", "Design", (UI.average != null ? UI.average + " / 5" : "–"), tone(UI.average)) + t("speed", "Speed", (SP.score != null ? SP.score + " / 100" : "–"), speedTone(SP.score)) + "</nav></header>";
   }
   function otherReads(tab) {
@@ -91,8 +91,10 @@
   var SHOTS = (R.fix_shots && R.fix_shots.length ? R.fix_shots : (R.annotations || {}).images) || [];
   function locOf(c, i) { return c.loc && R.fix_shots ? c.loc : LOCS[i + 1] || null; }
   function crop(src, boxes, focus, attrs, cap) {
-    var f = focus || [0, 0, 1000, 1000], win = 0.5, mid = (f[0] + f[2]) / 2000, y0 = Math.max(0, Math.min(1 - win, mid - win / 2));
-    return '<figure class="lr-shot" ' + attrs + ' role="button" tabindex="0" aria-label="Open this screenshot full size"><div class="lr-crop" style="--r:' + (win * 844 / 390).toFixed(4) + '"><div class="lr-img" style="transform:translateY(' + (-y0 * 100).toFixed(2) + '%)"><img src="' + src + '" alt="" loading="lazy">' + boxes + "</div></div>" + (cap ? "<figcaption>" + cap + "</figcaption>" : "") + "</figure>";
+    // desktop shows about half a screen; phone shows a wide strip (about 29% of a screen) around the box
+    var f = focus || [0, 0, 1000, 1000], at = function (win) { var top = f[0] / 1000, h = (f[2] - f[0]) / 1000, y = h + 0.06 > win ? top - 0.03 : (f[0] + f[2]) / 2000 - win / 2; return Math.max(0, Math.min(1 - win, y)); };
+    var w1 = 0.5, w2 = 0.62 * 390 / 844;
+    return '<figure class="lr-shot" ' + attrs + ' role="button" tabindex="0" aria-label="Open this screenshot full size"><div class="lr-crop" style="--r:' + (w1 * 844 / 390).toFixed(4) + ';--r2:0.62;--ty:' + (-at(w1) * 100).toFixed(2) + '%;--ty2:' + (-at(w2) * 100).toFixed(2) + '%"><div class="lr-img"><img src="' + src + '" alt="" loading="lazy">' + boxes + "</div></div>" + (cap ? "<figcaption>" + cap + "</figcaption>" : "") + "</figure>";
   }
   function boxHtml(b, kind, label, sev) {
     return '<span class="lr-box ' + (kind === "add" ? "add" : sev === "minor" ? "minor" : "here") + '" style="top:' + b[0] / 10 + "%;left:" + b[1] / 10 + "%;width:" + (b[3] - b[1]) / 10 + "%;height:" + (b[2] - b[0]) / 10 + '%"><i>' + esc(label) + "</i></span>";
@@ -148,12 +150,13 @@
     var sub = ["Every one is a reason a shopper leaves without buying.", MISS ? MISS + " buyer questions left unanswered, " + PART + " answered only in part" + (POOR.length ? ", " + POOR.length + " speed problem." : ".") : ""].join(" ");
     var h = '<div class="lr-cols"><div class="lr-main">';
     h += '<div class="lr-hero"><div>';
-    h += '<span class="lr-eye r">Needs attention</span><h2 class="lr-h">You’re <em class="r">failing ' + FAIL + " conversion signals</em> on this page.</h2><p class=\"lr-lead\">" + esc(sub) + "</p>";
-    h += '<p class="lr-stats"><span>' + FAIL + "/" + JUDGED + " signals failing</span><span>CRO " + MISS + " doubts</span>" + (UI.average != null ? "<span>Design " + UI.average + "/5</span>" : "") + (SP.score != null ? "<span>Speed " + SP.score + "/100</span>" : "") + '<span class="d">' + (COV.checks || JUDGED) + " signals checked</span></p>";
+    h += '<span class="lr-eye r">Needs attention</span><h2 class="lr-h">You’re <em class="r">failing ' + FAIL + " conversion signals</em> on this page.</h2><p class=\"lr-lead lr-dt\">" + esc(sub) + "</p><p class=\"lr-lead lr-ph\">Every one is a reason a shopper leaves without buying.</p>";
+    h += '<p class="lr-stats lr-dt"><span>' + FAIL + "/" + JUDGED + " signals failing</span><span>CRO " + MISS + " doubts</span>" + (UI.average != null ? "<span>Design " + UI.average + "/5</span>" : "") + (SP.score != null ? "<span>Speed " + SP.score + "/100</span>" : "") + '<span class="d">' + (COV.checks || JUDGED) + " signals checked</span></p>";
     h += "</div>" + (/^https:\/\//.test(P.image || "") ? '<a class="lr-heroimg" href="' + esc(P.url || "#") + '" target="_blank" rel="noopener nofollow" aria-label="Open the product page"><img src="' + esc(P.image) + '" alt="' + esc(P.title || "") + '" loading="lazy"></a>' : "") + "</div>";
+    var LEDGER = "";
     if (M) {
       var basis = M.revSrc === "you" ? "From the monthly revenue you gave." : "About " + M.vis.toLocaleString("en-IN") + " visitors × " + M.cvr + "% conversion (the " + esc(M.cat) + " benchmark) × " + money(M.aov) + " order value.";
-      h += '<section class="lr-ledger"><div class="lr-lhead"><span class="lr-k">Summary</span><span>What this page is costing you, and what we can win back</span></div>' +
+      LEDGER = '<section class="lr-ledger"><div class="lr-lhead"><span class="lr-k">Summary</span><span>What this page is costing you, and what we can win back</span></div>' +
         '<div class="lr-lline"><div><b>Estimated revenue from this page</b><p>' + basis + (M.revSrc === "you" ? "" : ' <button type="button" class="lr-link" data-edit="1">Use my real numbers</button>') + '</p></div><strong>' + money(M.rev) + "<small> / month</small></strong></div>" +
         '<div class="lr-lline r"><div><b>Revenue you’re losing</b><p>This page settles only ' + Math.round(M.settled) + "% of the doubts shoppers have before they buy, so about " + Math.round(M.lossRate * 100) + '% of the sales it could make walk away.</p></div><strong>− ' + money(M.loss) + "<small> / month</small></strong></div>" +
         '<div class="lr-lline g"><div><b>Revenue we can unlock</b><p>On the same traffic, from the ' + M.nFix + " fixes we found on this page." + (M.lift.source ? " Counted from " + esc(M.lift.source) + (M.lift.measured ? ", where " + esc(M.lift.metric || "add-to-cart") + " rose " + M.lift.measured + "%" : "") + ", taken at the lower end." : "") + '</p><p class="lr-dim">Estimates, not a promise.</p></div><strong>+ ' + money(M.upLo) + (M.upHi > M.upLo * 1.05 ? " to " + money(M.upHi) : "") + "<small> / month</small></strong></div></section>";
@@ -161,11 +164,18 @@
     var sideCards = "";
     if (CU.main_cause) sideCards += '<div class="lr-side"><span class="lr-k">Main cause</span><b>' + esc(CU.main_cause.label) + "</b><p>" + esc(CU.main_cause.description) + "</p>" + ((CU.next_causes || []).length ? '<small>Also: ' + esc(CU.next_causes.map(function (x) { return x.label.toLowerCase(); }).join(", ")) + "</small>" : "") + "</div>";
     if (who) sideCards += '<div class="lr-side"><span class="lr-k">Who buys this · from your reviews</span><b>' + esc(who.label) + "</b><p>\u201C" + esc(who.worry) + "\u201D</p>" + (reviewsNote ? "<small>" + esc(reviewsNote.charAt(0).toUpperCase() + reviewsNote.slice(1)) + "</small>" : "") + "</div>";
-    if (sideCards) h += '<div class="lr-two lr-gap">' + sideCards + "</div>";
-    h += '<section class="lr-sec"><div class="lr-sh"><h2>Fix first</h2><span>Ranked by how much each one likely blocks a sale' + (who ? " for " + esc(who.label.toLowerCase()) : "") + ". " + ranked.length + " fixes, " + open.length + " shown.</span></div>" + open.map(fixCard).join("") + (ranked.length > open.length ? lockedRows(ranked.length - open.length, open.length) : "") + "</section>";
+    var SIDE = sideCards ? '<div class="lr-two lr-gap">' + sideCards + "</div>" : "";
+    // phone: two jump buttons and a short summary first; the full ledger comes after the fixes
+    h += '<div class="lr-ph lr-jump"><a class="lr-btn" href="#lr-fix">Fix first \u2193</a><a class="lr-btn ghost" href="#lr-doubts">Buyer doubts</a></div>';
+    if (M) h += '<section class="lr-ph lr-mini"><span class="lr-k">Summary · every month</span><div class="lr-mrow r"><span>You’re losing</span><b>' + money(M.loss) + '</b></div><div class="lr-mrow g"><span>We can unlock</span><b>' + money(M.upLo) + (M.upHi > M.upLo * 1.05 ? " to " + money(M.upHi) : "") + "</b></div>" +
+      '<div class="lr-mgrid">' + (CU.main_cause ? '<div><span class="lr-k">Main cause</span><b>' + esc(CU.main_cause.label) + "</b></div>" : "") + (who ? '<div><span class="lr-k">Who buys this</span><b>' + esc(who.label) + "</b></div>" : "") + "</div></section>";
+    h += '<div class="lr-dt">' + LEDGER + SIDE + "</div>";
+    h += '<section class="lr-sec" id="lr-fix"><div class="lr-sh"><h2>Fix first</h2><span>Ranked by how much each one likely blocks a sale' + (who ? " for " + esc(who.label.toLowerCase()) : "") + ". " + ranked.length + " fixes, " + open.length + " shown.</span></div>" + open.map(fixCard).join("") + (ranked.length > open.length ? lockedRows(ranked.length - open.length, open.length) : "") + "</section>";
     if (M) h += '<div class="lr-liftline"><span>Fixing these ' + Math.min(5, ranked.length) + " issues could lift " + esc(M.lift.metric || "add-to-cart") + " by</span><b>" + Math.round(M.lo * 100) + " to " + Math.round(M.hi * 100) + "%</b></div>";
+    h += '<div class="lr-ph"><section class="lr-sec lr-how"><span class="lr-eye">How we got the numbers</span><h2 class="lr-h3">What this page is costing you, and what we can win back</h2>' + LEDGER + "</section>" +
+      '<div class="lr-tiles"><span>' + FAIL + "/" + JUDGED + " signals failing</span><span>" + (COV.checks || JUDGED) + " signals checked</span><span>" + MISS + " questions unanswered</span><span>" + PART + " answered in part</span></div>" + SIDE + "</div>";
     var dq = function (arr, kind) { return (Array.isArray(arr) ? arr : []).map(function (x) { return '<li class="' + kind + '"><i></i><div><b>' + esc(x.question) + "</b><span>" + esc(x.name || "") + "</span></div></li>"; }).join(""); };
-    h += '<section class="lr-sec"><div class="lr-sh"><h2>Buyer doubts</h2></div><p class="lr-sub">' + MISS + " questions the page doesn’t answer yet. " + PART + ' more are answered only in part.</p><ul class="lr-doubts">' + dq(CU.missing, "m") + '</ul><ul class="lr-doubts" data-part hidden>' + dq(CU.partial, "p") + '</ul>' + (PART ? '<button type="button" class="lr-link" data-showpart>Show ' + PART + " answered in part</button>" : "") + "</section>";
+    h += '<section class="lr-sec" id="lr-doubts"><div class="lr-sh"><h2>Buyer doubts</h2></div><p class="lr-sub">' + MISS + " questions the page doesn’t answer yet. " + PART + ' more are answered only in part.</p><ul class="lr-doubts">' + dq(CU.missing, "m") + '</ul><ul class="lr-doubts" data-part hidden>' + dq(CU.partial, "p") + '</ul>' + (PART ? '<button type="button" class="lr-link" data-showpart>Show ' + PART + " answered in part</button>" : "") + "</section>";
     var W = (R.buyers || {}).worries || [];
     if (W.length) h += '<section class="lr-sec"><div class="lr-sh"><h2>Reviewers ask</h2></div><p class="lr-sub">The questions that come up most in the product’s own reviews.</p><ul class="lr-asks2">' + W.slice(0, 6).map(function (w) { return "<li><p>\u201C" + esc(w.worry) + "\u201D</p><span>" + w.mentions + (w.mentions === 1 ? " review" : " reviews") + "</span></li>"; }).join("") + "</ul></section>";
     h += "</div></div>";
@@ -187,7 +197,7 @@
         return '<div class="lr-phone"><figure class="lr-full" ' + zoomable(src, bx, "Phone screen " + (k + 1)) + ' role="button" tabindex="0"><img src="' + src + '" alt="">' + bx + "</figure><span>Phone screen " + (k + 1) + "  ·  tap to zoom</span></div>";
       }).join("");
       var list = marks.map(function (m, i) { return '<li class="' + sev(m) + '"><i>' + (i + 1) + "</i><div><b>" + esc((function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(String(m.what || "").replace(/^phone screen \d+:\s*/i, ""))) + "</b><span>" + esc(m.area) + " · " + esc(sev(m)) + " · screen " + (m.image + 1) + "</span></div></li>"; }).join("");
-      h += '<section class="lr-sec"><div class="lr-sh"><h2>On your page</h2><span>' + marks.length + ' things we marked on your phone screens</span></div><div class="lr-onpage"><div class="lr-phones">' + phones + '</div><div><ol class="lr-marks">' + list + '</ol><p class="lr-legend"><span class="major">Major</span><span class="minor">Minor</span></p></div></div></section>';
+      h += '<section class="lr-sec"><div class="lr-sh"><h2>On your page</h2><span>' + marks.length + ' things we marked on your phone screens<em class="lr-ph-i">' + (imgs.length > 1 ? ". Swipe to see screen 2." : ".") + '</em></span></div><div class="lr-onpage"><div class="lr-phones">' + phones + '</div><div><ol class="lr-marks">' + list + '</ol><p class="lr-legend"><span class="major">Major</span><span class="minor">Minor</span></p></div></div></section>';
     }
     var low = params.slice().sort(function (a, b) { return a.score - b.score; });
     var markCount = function (label) { return marks.filter(function (m) { return m.area === label; }).length; };
@@ -216,7 +226,7 @@
       var lab = m.lcp / 1000, real = f.lcp && f.lcp.p75 ? f.lcp.p75 / 1000 : null, max = Math.max(12, Math.ceil(lab)), at = function (s) { return Math.min(100, 100 * s / max); };
       h += '<section class="lr-problem"><div class="lr-sh"><span class="lr-k r">The speed problem</span><span class="lr-k">LCP</span></div><h3>Main content shows in ' + sec(m.lcp) + " in the lab</h3>" +
         '<div class="lr-scale"><div class="lr-track"><i class="g" style="width:' + at(2.5) + '%"></i><i class="a" style="width:' + (at(4) - at(2.5)) + '%"></i><i class="r" style="width:' + (100 - at(4)) + '%"></i></div>' +
-        (real ? '<span class="lr-mark" style="left:' + at(real) + '%"><em>Real visitors · ' + real.toFixed(1) + " s</em></span>" : "") + '<span class="lr-mark end" style="left:' + at(lab) + '%"><em>Lab phone · ' + lab.toFixed(1) + " s</em></span>" +
+        (real ? '<span class="lr-mark" style="left:' + at(real) + '%"><em><b class="lr-dt-i">Real visitors</b><b class="lr-ph-i">Real</b> · ' + real.toFixed(1) + " s</em></span>" : "") + '<span class="lr-mark end" style="left:' + at(lab) + '%"><em><b class="lr-dt-i">Lab phone</b><b class="lr-ph-i">Lab</b> · ' + lab.toFixed(1) + " s</em></span>" +
         '<div class="lr-ticks"><span style="left:0">0 s</span><span style="left:' + at(2.5) + '%">2.5 s</span><span style="left:' + at(4) + '%">4 s</span><span style="left:100%">' + max + ' s</span></div></div>' +
         '<p class="lr-legend"><span class="g">Good, up to 2.5 s</span><span class="a">Needs improvement</span><span class="r">Poor, over 4 s</span></p></section>';
     }

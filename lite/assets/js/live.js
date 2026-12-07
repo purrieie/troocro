@@ -2,6 +2,7 @@
    This file holds no engine logic. The server runs the audit, trims the report and works out the money. */
 (function () {
   "use strict";
+  var win = window;
   var API = "https://mrfixorpmhrnkxhqzesn.supabase.co/functions/v1/troocro-lite";
   var doc = document;
   var $ = function (s, r) { return (r || doc).querySelector(s); };
@@ -57,15 +58,44 @@
   var catNow = function () { return cur(QS[0]) || "Other"; };
   var answers = function () { return { category: catNow(), revenue: QA.revenue || "", visitors: QA.visitors || "", aovBand: cur(QS[2]) || "" }; };
 
-  /* ---------------- start: the link ---------------- */
+  /* ---------------- start: the landing page (desktop and phone designs, each in its own shadow root) ---------------- */
+  function roots() { return $$("[data-lp]").map(function (h) { return h.shadowRoot; }).filter(Boolean); }
+  function landingOn(on) { doc.documentElement.classList.toggle("lp-on", !!on); }
   function bindStart() {
-    var form = $("[data-lt-form]"), err = $("[data-lt-err]");
-    if (!form) return;
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var url = cleanUrl($("input", form).value);
-      if (!url) { err.textContent = "Paste the full link of one product page."; err.hidden = false; return; }
-      err.hidden = true; begin(url);
+    $$("[data-lp]").forEach(function (host) {
+      if (host.shadowRoot) return;
+      var t = doc.getElementById(host.getAttribute("data-lp")); if (!t) return;
+      var root = host.attachShadow({ mode: "open" }); root.appendChild(t.content.cloneNode(true));
+      [].slice.call(root.querySelectorAll("[data-lt-form]")).forEach(function (form) {
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var err = form.nextElementSibling && form.nextElementSibling.hasAttribute("data-lt-err") ? form.nextElementSibling : null;
+          var url = cleanUrl($("input", form).value);
+          if (!url) { if (err) { err.textContent = "Paste the full link of one product page."; err.hidden = false; } return; }
+          if (err) err.hidden = true;
+          landingOn(false); begin(url);
+        });
+      });
+      /* in-page links (#how, #proof, #platform) point inside the shadow root */
+      root.addEventListener("click", function (e) {
+        var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
+        var el = root.getElementById(a.getAttribute("href").slice(1)); if (!el) return;
+        e.preventDefault(); el.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      /* reveal on scroll where the browser has no scroll-driven animations */
+      if (!(win.CSS && CSS.supports && CSS.supports("animation-timeline: view()")) && "IntersectionObserver" in win) {
+        var hp = root.querySelector(".hp"); if (hp) hp.classList.add("js-reveal");
+        var io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) x.target.classList.add("in"); }); }, { threshold: 0.18 });
+        [].slice.call(root.querySelectorAll(".wrap>div:not(:first-child)")).forEach(function (el) { io.observe(el); });
+      }
+    });
+    landingOn(true);
+  }
+  function landingError(reason) {
+    roots().forEach(function (root) {
+      var f = root.querySelector("[data-lt-form]"), err = f && f.nextElementSibling;
+      if (err && err.hasAttribute("data-lt-err")) { err.textContent = reason; err.hidden = false; }
+      var inp = f && f.querySelector("input"); if (inp && URL0) inp.value = URL0.replace(/^https?:\/\//, "");
     });
   }
   function begin(url) {
@@ -274,8 +304,7 @@
   function failed(reason) {
     clearTimeout(timer); clearInterval(tickT); history.replaceState(null, "", location.pathname);
     main.innerHTML = START; doc.body.setAttribute("data-an-view", "start"); doc.body.removeAttribute("data-view"); bindStart();
-    var err = $("[data-lt-err]"); if (err) { err.textContent = reason; err.hidden = false; }
-    var inp = $("#lt-url"); if (inp && URL0) inp.value = URL0.replace(/^https?:\/\//, "");
+    landingError(reason);
   }
   function follow(quiet) {
     if (!quiet && !$("[data-ag-log]")) scan();

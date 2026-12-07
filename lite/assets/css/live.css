@@ -8,3 +8,14 @@
 .lt-scan-note { margin-top: 14px; }
 .lt-scan-note { order: 99; }
 [data-panel="scan"] .ag-page { width: 100%; }
+/* landing page (start view): the designs bring their own header and footer */
+body[data-an-view="start"] .announce, body[data-an-view="start"] .site-header, body[data-an-view="start"] .float-nav,
+body[data-an-view="start"] .mobile-sheet, body[data-an-view="start"] .site-footer { display: none !important; }
+body[data-an-view="start"] { background: #0A0A0C; }
+body[data-an-view="start"] main { padding: 0; margin: 0; min-height: 0; }
+.lp-host { display: block; }
+.lp-mob { display: none; }
+@media (max-width: 767px) { .lp-desk { display: none; } .lp-mob { display: block; } }
+html.lp-on { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+@media (max-width: 767px) { html.lp-on { scroll-snap-type: y proximity; } }
+@media (prefers-reduced-motion: reduce) { html.lp-on { scroll-behavior: auto; scroll-snap-type: none; } }

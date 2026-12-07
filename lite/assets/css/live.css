@@ -27,3 +27,4 @@ html.lp-on { scroll-behavior: smooth; }
 .ag-pin.lt-pfix { background: #8B6BF7; color: #fff; }
 .ag-pin.lt-plock { background: #CFCCD9; color: #0A0A0C; }
 .ag-pin.lt-plock svg { display: block; }
+html.lp-on body{overflow-x:clip}

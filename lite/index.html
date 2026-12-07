@@ -8,22 +8,22 @@
 <meta name="description" content="Paste a product page and see what to fix first, the questions it leaves open and what reviewers ask. Free, about 3 minutes.">
 <meta name="theme-color" content="#0A0A0C">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src https://mrfixorpmhrnkxhqzesn.supabase.co; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https: http:; font-src https: http: data:; img-src 'self' https: http: data: blob:; connect-src https://mrfixorpmhrnkxhqzesn.supabase.co; base-uri 'self' https: http:; form-action 'none'">
 <link rel="icon" type="image/svg+xml" href="assets/logos/troopod-mark-favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/troocro.css?v=1">
-<link rel="stylesheet" href="assets/css/analyze.css?v=12">
-<link rel="stylesheet" href="assets/css/audit.css?v=12">
-<link rel="stylesheet" href="assets/css/report.css?v=12">
-<link rel="stylesheet" href="assets/css/lite.css?v=12">
-<link rel="stylesheet" href="assets/css/preview.css?v=12">
-<link rel="stylesheet" href="assets/css/ledger.css?v=12">
-<link rel="stylesheet" href="assets/css/live.css?v=12">
+<link rel="stylesheet" href="assets/css/analyze.css?v=17">
+<link rel="stylesheet" href="assets/css/audit.css?v=17">
+<link rel="stylesheet" href="assets/css/report.css?v=17">
+<link rel="stylesheet" href="assets/css/lite.css?v=17">
+<link rel="stylesheet" href="assets/css/preview.css?v=17">
+<link rel="stylesheet" href="assets/css/ledger.css?v=17">
+<link rel="stylesheet" href="assets/css/live.css?v=17">
 <script src="assets/js/site.js?v=1" defer></script>
-<script src="assets/js/ledger.js?v=12" defer></script>
-<script src="assets/js/live.js?v=12" defer></script>
+<script src="assets/js/ledger.js?v=17" defer></script>
+<script src="assets/js/live.js?v=17" defer></script>
 </head>
 <body class="an-app lt-app" data-an-view="start">
 <svg width="0" height="0" class="lt-sprite" aria-hidden="true">
@@ -203,6 +203,9 @@
 .pc{padding:22px}
 .pc .t{font-size:21px;font-weight:500;margin:28px 0 6px;line-height:1.2}.pc p{margin:0;font-size:15px;color:#CFCCD9}
 .sc{padding:22px;display:flex;flex-direction:column}
+.shine{position:absolute;top:0;bottom:0;right:0;width:19%;border-radius:14px;background:linear-gradient(118deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,0) 30%),radial-gradient(130% 55% at 50% 0%,rgba(166,142,250,.5),rgba(166,142,250,0) 70%),linear-gradient(180deg,rgba(139,107,247,.28),rgba(139,107,247,.1));border:1px solid rgba(203,190,253,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px rgba(139,107,247,.12),0 10px 36px -6px rgba(139,107,247,.5)}
+.itile{display:inline-flex;align-items:center;gap:10px;background:#131318;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;font:500 14px 'DM Sans',sans-serif;color:#F4F3F8;white-space:nowrap}
+.itile svg{width:20px;height:20px;flex:none}
 @keyframes scan{from{top:-70px}to{top:100%}}
 @keyframes pulse{0%{opacity:.9;scale:.7}100%{opacity:0;scale:1.15}}
 @keyframes drift{from{transform:translate(0,0)}to{transform:translate(-60px,40px)}}
@@ -214,12 +217,9 @@
 @media (prefers-reduced-motion:reduce){.hp *{animation:none!important;transition:none!important}}
 
 /* ---------- full-screen scroll + reveal ---------- */
-html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
-.wrap{gap:0;padding-top:0;padding-bottom:0}
-.wrap>div{min-height:100vh;min-height:100svh;scroll-snap-align:start;justify-content:center;align-content:center;padding:20px 0}
-.wrap>div:nth-last-child(2){min-height:0;scroll-snap-align:none;padding-bottom:36px}
-.wrap>div:last-child{min-height:0;scroll-snap-align:end}
-@keyframes rise{from{opacity:0;translate:0 60px;filter:blur(6px)}to{opacity:1;translate:0 0;filter:blur(0)}}
+html{scroll-behavior:smooth}
+.wrap{max-width:1296px;padding:20px clamp(20px,4vw,48px) 40px;gap:72px}
+@keyframes rise{from{opacity:0;translate:0 36px;filter:blur(4px)}to{opacity:1;translate:0 0;filter:blur(0)}}
 @supports (animation-timeline:view()){
 .wrap>div:not(:first-child)>*,.how>*{animation:rise linear both;animation-timeline:view();animation-range:entry 5% entry 75%}
 .wrap>div:not(:first-child)>*:nth-child(2){animation-range:entry 15% entry 90%}
@@ -230,13 +230,19 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
 .js-reveal .wrap>div:not(:first-child)>*:nth-child(2){transition-delay:.08s}
 .js-reveal .wrap>div:not(:first-child)>*:nth-child(3){transition-delay:.16s}
 .js-reveal .wrap>div.in>*{opacity:1!important;translate:0 0!important;filter:none!important}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;scroll-snap-type:none}.js-reveal .wrap>div>*{opacity:1!important;translate:none!important;filter:none!important}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js-reveal .wrap>div>*{opacity:1!important;translate:none!important;filter:none!important}}
+
+/* hero stays side by side and scales down on smaller laptops */
+.hrow>div:first-child{flex:1 1 0!important}
+@media (max-width:1240px){.h1{font-size:60px}.scan{zoom:.86}.hrow{padding:40px 36px 28px!important}}
+@media (max-width:1040px){.h1{font-size:48px}.scan{zoom:.7}.h2{font-size:38px}}
+@media (max-width:820px){.hrow{flex-wrap:wrap}.scan{zoom:.8;margin:0 auto}}
 
 .lp-err{margin:-4px 0 0;font-size:14px;color:#EF6B57}
 .url button[disabled]{opacity:.7;cursor:progress}
 .wrap>div{min-height:0!important;scroll-snap-align:none!important}
 .mq img[src*="titan"]{height:31px}.mq img[src*="mia-by-tanishq"]{height:36px}.mq img[src*="durex"]{height:26px}.mq img[src*="bombay-shaving-company"]{height:32px}.mq img[src*="wellbeing-nutrition"]{height:36px}.mq img[src*="essor"]{height:20px}.mq img[src*="damensch"]{height:18px}.mq img[src*="homelane"]{height:18px}.mq img{opacity:.7}
-.wrap{max-width:1440px;padding:20px 32px 32px;gap:96px}.wrap>div{padding:0}
+.wrap{max-width:1440px;padding:20px 32px 40px;gap:72px}.wrap>div{padding:0}
 </style><div class="hp desk">
 <div class="wrap">
 
@@ -255,15 +261,14 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
       <a href="https://troopod.io/troocro/contact.html" style="border:1px solid rgba(255,255,255,.22);color:#F4F3F8;font-weight:500;font-size:14px;padding:11px 18px;border-radius:12px">Book a demo</a>
     </div>
 
-    <div class="hero" style="min-height:max(640px,calc(100vh - 124px));display:flex;flex-direction:column">
+    <div class="hero" style="min-height:max(620px,calc(100vh - 106px));display:flex;flex-direction:column">
       <div class="blob" style="width:520px;height:520px;right:-80px;top:-120px;background:rgba(139,107,247,.42)"></div>
       <div class="blob" style="width:360px;height:360px;left:-120px;bottom:-160px;background:rgba(139,107,247,.22);animation-delay:-6s"></div>
       <div class="tex dots"></div>
-      <div style="position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px 32px;padding:48px 48px 36px;flex:1">
+      <div class="hrow" style="position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px 32px;padding:48px 48px 36px;flex:1">
         <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:22px">
-          <span class="k" style="color:#CBBEFD;display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:#4CC38A;box-shadow:0 0 12px #4CC38A"></span>Your store, checked against 937 signals</span>
-          <h1 class="h1">Every sale your store loses has a reason. <span class="grad">TrooCRO finds it.</span></h1>
-          <p style="margin:0;font-size:19px;color:#CFCCD9;max-width:480px">Paste your store link. In about 2 minutes you see what is stopping your shoppers from buying, and what to fix first.</p>
+          <h1 class="h1">Every lost sale has a reason. <span class="grad">TrooCRO finds it.</span></h1>
+          <p style="margin:0;font-size:19px;color:#CFCCD9;max-width:480px">Strategists, a barrier engine and dev agents run your CRO program end to end. You decide what goes live.</p>
           <form class="url" data-lt-form novalidate aria-label="Analyze your site">
             <label for="u1" class="m" style="font-size:15px;color:#A68EFA">https://</label>
             <input id="u1" type="text" name="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com">
@@ -271,7 +276,7 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
           </form>
 <p class="lp-err" data-lt-err role="alert" hidden></p>
           <div style="display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:#A09DAD">
-            <span>Free. No login needed to start.</span><a href="https://troopod.io/troocro/contact.html">Or book a demo →</a>
+            <span>Takes about 2 minutes.</span><a href="https://troopod.io/troocro/contact.html">Or book a demo →</a>
           </div>
         </div>
 
@@ -298,7 +303,7 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
       </div>
 
       <div style="position:relative;border-top:1px solid rgba(255,255,255,.08);padding:18px 0;display:flex;align-items:center;gap:28px">
-        <span style="font-size:14px;color:#A09DAD;white-space:nowrap;padding-left:48px">Brands like yours: <b style="color:#F4F3F8;font-weight:500">50+ D2C brands grow with us</b></span>
+        <span style="font-size:14px;color:#A09DAD;white-space:nowrap;padding-left:48px">Building revenue for <b style="color:#F4F3F8;font-weight:500">100+ D2C brands</b></span>
         <div class="mq" style="flex:1;min-width:0"><div>
           <img src="assets/logos/titan.png" alt="Titan"><img src="assets/logos/mia-by-tanishq.png" alt="Mia by Tanishq"><img src="assets/logos/durex.png" alt="Durex"><img src="assets/logos/bombay-shaving-company.png" alt="Bombay Shaving Company"><img src="assets/logos/wellbeing-nutrition.png" alt="Wellbeing Nutrition"><img src="assets/logos/essor.png" alt="Essor"><img src="assets/logos/damensch.png" alt="Damensch"><img src="assets/logos/homelane.png" alt="HomeLane">
           <img src="assets/logos/titan.png" alt=""><img src="assets/logos/mia-by-tanishq.png" alt=""><img src="assets/logos/durex.png" alt=""><img src="assets/logos/bombay-shaving-company.png" alt=""><img src="assets/logos/wellbeing-nutrition.png" alt=""><img src="assets/logos/essor.png" alt=""><img src="assets/logos/damensch.png" alt=""><img src="assets/logos/homelane.png" alt="">
@@ -313,35 +318,33 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
       <div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:6px">
         <span class="k">How it works</span>
         <h2 class="h2" style="margin:10px 0 18px">You own the revenue goal. <span class="dim">We own the execution.</span></h2>
-        <label class="lb l1" for="s1"><span class="m" style="color:#A68EFA;font-size:14px">01</span><span><span class="t">Diagnose</span><p class="d">We score your business fundamentals, traffic and funnel across five modules to find the one constraint holding you back the most.</p></span></label>
-        <label class="lb l2" for="s2"><span class="m" style="color:#A68EFA;font-size:14px">02</span><span><span class="t">Find the barriers</span><p class="d">Every page on your store is checked against 937 signals. Each failure is tagged to the buyer barrier and root cause behind it.</p></span></label>
-        <label class="lb l3" for="s3"><span class="m" style="color:#A68EFA;font-size:14px">03</span><span><span class="t">Design the fix</span><p class="d">Each failure maps to a fix from our playbook, designed in your brand. Nothing moves until you approve it.</p></span></label>
-        <label class="lb l4" for="s4"><span class="m" style="color:#A68EFA;font-size:14px">04</span><span><span class="t">Build &amp; QA</span><p class="d">Dev agents build the change on your live store and test it on every device before your shoppers see it.</p></span></label>
-        <label class="lb l5" for="s5"><span class="m" style="color:#A68EFA;font-size:14px">05</span><span><span class="t">Measure &amp; learn</span><p class="d">We check your results at 45 and 90 days and log them, so your next round starts smarter.</p></span></label>
+        <label class="lb l1" for="s1"><span class="m" style="color:#A68EFA;font-size:14px">01</span><span><span class="t">Diagnose</span><p class="d">Six modules score your business fundamentals, traffic, UI and funnel to find the one constraint that matters most.</p></span></label>
+        <label class="lb l2" for="s2"><span class="m" style="color:#A68EFA;font-size:14px">02</span><span><span class="t">Find the barriers</span><p class="d">Every page is checked against 937 signals, and each failure is tagged to a buyer barrier and a root cause.</p></span></label>
+        <label class="lb l3" for="s3"><span class="m" style="color:#A68EFA;font-size:14px">03</span><span><span class="t">Design the fix</span><p class="d">Each failure maps to a fix from our playbook, designed in your brand and approved by you.</p></span></label>
+        <label class="lb l4" for="s4"><span class="m" style="color:#A68EFA;font-size:14px">04</span><span><span class="t">Build &amp; QA</span><p class="d">Dev agents build the change on your live store and test it on every device before it ships.</p></span></label>
+        <label class="lb l5" for="s5"><span class="m" style="color:#A68EFA;font-size:14px">05</span><span><span class="t">Measure &amp; learn</span><p class="d">Results are checked at 45 and 90 days and logged, so the next round starts smarter.</p></span></label>
       </div>
 
       <div class="card dots" style="flex:1 1 480px;min-width:0;min-height:500px;padding:22px 26px 26px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:14px;box-shadow:inset 0 0 120px rgba(139,107,247,.14)">
         <div aria-hidden="true" style="display:flex;align-items:center;gap:7px"><span style="width:9px;height:9px;border-radius:50%;background:#22222B"></span><span style="width:9px;height:9px;border-radius:50%;background:#22222B"></span><span style="width:9px;height:9px;border-radius:50%;background:#22222B"></span><span class="m" style="flex:1;margin-left:8px;font-size:12px;color:#A09DAD;background:#131318;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:5px 12px">yourstore.com</span></div>
         <div aria-hidden="true" style="display:flex;gap:6px"><span class="g g1"></span><span class="g g2"></span><span class="g g3"></span><span class="g g4"></span><span class="g g5"></span></div>
         <div class="pn p1">
-          <span class="k" style="color:#CBBEFD">01 · Your five module scores</span>
-          <div style="display:flex;gap:12px;align-items:flex-end;flex:1;padding-top:10px">
-            <div style="flex:1;height:62%;border-radius:12px 12px 0 0;background:#22222B"></div><div style="flex:1;height:80%;border-radius:12px 12px 0 0;background:#22222B"></div><div style="flex:1;height:34%;border-radius:12px 12px 0 0;background:linear-gradient(#EF6B57,#7a2e22);box-shadow:0 0 40px rgba(239,107,87,.5)"></div><div style="flex:1;height:70%;border-radius:12px 12px 0 0;background:#22222B"></div><div style="flex:1;height:54%;border-radius:12px 12px 0 0;background:#22222B"></div>
-          </div>
-          <div class="row" style="border-color:rgba(239,107,87,.5)"><span>The one constraint that matters most</span><span class="tg f">FOUND</span></div>
+          <span class="k" style="color:#CBBEFD">01 · Diagnose · six modules scored</span>
+          <div style="display:flex;gap:10px;align-items:stretch;flex:1;min-height:150px;padding-top:10px"><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0"><div style="height:70%;border-radius:12px 12px 0 0;background:#22222B"></div><span style="font:500 10px 'DM Mono',monospace;text-transform:uppercase;text-align:center;color:#A09DAD">Barriers</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0"><div style="height:62%;border-radius:12px 12px 0 0;background:#22222B"></div><span style="font:500 10px 'DM Mono',monospace;text-transform:uppercase;text-align:center;color:#A09DAD">Business</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0"><div style="height:34%;border-radius:12px 12px 0 0;background:linear-gradient(#EF6B57,#7a2e22);box-shadow:0 0 40px rgba(239,107,87,.5)"></div><span style="font:500 10px 'DM Mono',monospace;text-transform:uppercase;text-align:center;color:#EF6B57">Traffic</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0"><div style="height:54%;border-radius:12px 12px 0 0;background:#22222B"></div><span style="font:500 10px 'DM Mono',monospace;text-transform:uppercase;text-align:center;color:#A09DAD">UI</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0"><div style="height:80%;border-radius:12px 12px 0 0;background:#22222B"></div><span style="font:500 10px 'DM Mono',monospace;text-transform:uppercase;text-align:center;color:#A09DAD">Funnel</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0"><div style="height:58%;border-radius:12px 12px 0 0;background:#22222B"></div><span style="font:500 10px 'DM Mono',monospace;text-transform:uppercase;text-align:center;color:#A09DAD">Evidence</span></div></div>
+          <div class="row" style="border-color:rgba(239,107,87,.5)"><span>Biggest constraint: traffic quality</span><span class="tg f">FOUND</span></div>
         </div>
         <div class="pn p2">
-          <span class="k" style="color:#CBBEFD">02 · Your product page · 6 of 937 signals</span>
+          <span class="k" style="color:#CBBEFD">02 · Signals checked on this page</span>
           <div class="row"><span>Star rating not visible at top of page</span><span class="tg f">FAIL · B13 B07</span></div>
           <div class="row"><span>Shipping, ETA and returns not visible</span><span class="tg f">FAIL · B08 B09</span></div>
           <div class="row"><span class="dim">Price visible above the fold</span><span class="tg p">PASS</span></div>
           <div class="row"><span>No price anchor next to the price</span><span class="tg f">FAIL · B05</span></div>
           <div class="row"><span class="dim">Add to cart visible on first screen</span><span class="tg p">PASS</span></div>
           <div class="row"><span>COD check at pincode level missing</span><span class="tg f">FAIL · B10</span></div>
-          <div style="margin-top:auto;background:#18122E;border:1px solid rgba(139,107,247,.55);border-radius:14px;padding:14px 16px"><span class="k" style="color:#CBBEFD">Your top barrier</span><div style="font-size:19px;font-weight:500">B13 Social validation: do others endorse this?</div></div>
+          <div style="margin-top:auto;background:#18122E;border:1px solid rgba(139,107,247,.55);border-radius:14px;padding:14px 16px"><span class="k" style="color:#CBBEFD">Top barrier</span><div style="font-size:19px;font-weight:500">B13 Social validation: do others endorse this?</div></div>
         </div>
         <div class="pn p3">
-          <span class="k" style="color:#CBBEFD">03 · Your fix, in your brand</span>
+          <span class="k" style="color:#CBBEFD">03 · Fix · Trust strip</span>
           <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:360px;margin:0 auto;width:100%">
             <div class="bar" style="width:70%;height:14px"></div><div class="bar" style="width:40%"></div>
             <div style="height:48px;border-radius:12px;background:#8B6BF7;display:flex;align-items:center;justify-content:center;color:#0A0A0C;font-weight:600">Add to cart</div>
@@ -350,18 +353,18 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
           <div class="row"><span>Trust strip below Add to cart</span><span class="tg p">APPROVED BY YOU</span></div>
         </div>
         <div class="pn p4">
-          <span class="k" style="color:#CBBEFD">04 · Built on your live store</span>
+          <span class="k" style="color:#CBBEFD">04 · QA across devices</span>
           <div style="flex:1;display:flex;gap:14px;align-items:flex-end;justify-content:center;padding:10px 0">
-            <div style="width:78px;height:150px;border-radius:16px;border:1px solid rgba(255,255,255,.22);background:#131318"></div>
-            <div style="width:84px;height:162px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:#131318"></div>
-            <div style="flex:1;max-width:240px;height:150px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#131318"></div>
+            <div style="position:relative;width:78px;height:150px;border-radius:16px;border:1px solid rgba(255,255,255,.22);background:#131318;padding:7px;display:flex;flex-direction:column;gap:5px"><div style="position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#4CC38A;color:#0A0A0C;font:700 11px/18px 'DM Sans',sans-serif;text-align:center;box-shadow:0 0 0 3px #0E0E12">✓</div><div style="align-self:center;width:22px;height:4px;border-radius:2px;background:#2A2A34"></div><div style="flex:1;min-height:0;border-radius:7px;background:radial-gradient(120% 90% at 30% 20%,rgba(166,142,250,.55),rgba(139,107,247,.12) 60%),#22222B"></div><div style="height:4px;width:70%;border-radius:2px;background:#CFCCD9"></div><div style="height:4px;width:42%;border-radius:2px;background:#3A3A47"></div><div style="height:14px;border-radius:5px;background:#8B6BF7"></div><div style="height:11px;border-radius:4px;border:1px dashed rgba(166,142,250,.8);background:rgba(139,107,247,.14);display:flex;align-items:center;justify-content:center;gap:4px"><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i></div></div>
+            <div style="position:relative;width:84px;height:162px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:#131318;padding:7px;display:flex;flex-direction:column;gap:5px"><div style="position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#4CC38A;color:#0A0A0C;font:700 11px/18px 'DM Sans',sans-serif;text-align:center;box-shadow:0 0 0 3px #0E0E12">✓</div><div style="align-self:center;width:6px;height:4px;border-radius:2px;background:#2A2A34"></div><div style="flex:1;min-height:0;border-radius:7px;background:radial-gradient(120% 90% at 30% 20%,rgba(166,142,250,.55),rgba(139,107,247,.12) 60%),#22222B"></div><div style="height:4px;width:70%;border-radius:2px;background:#CFCCD9"></div><div style="height:4px;width:42%;border-radius:2px;background:#3A3A47"></div><div style="height:14px;border-radius:5px;background:#8B6BF7"></div><div style="height:11px;border-radius:4px;border:1px dashed rgba(166,142,250,.8);background:rgba(139,107,247,.14);display:flex;align-items:center;justify-content:center;gap:4px"><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i></div></div>
+            <div style="position:relative;flex:1;max-width:240px;height:150px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#131318;display:flex;flex-direction:column"><div style="position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#4CC38A;color:#0A0A0C;font:700 11px/18px 'DM Sans',sans-serif;text-align:center;box-shadow:0 0 0 3px #0E0E12">✓</div><div style="display:flex;gap:4px;padding:7px 9px;border-bottom:1px solid rgba(255,255,255,.08)"><i style="width:5px;height:5px;border-radius:50%;background:#3A3A47"></i><i style="width:5px;height:5px;border-radius:50%;background:#3A3A47"></i><i style="width:5px;height:5px;border-radius:50%;background:#3A3A47"></i></div><div style="flex:1;min-height:0;display:flex;gap:9px;padding:9px"><div style="flex:1.1;display:flex"><div style="flex:1;min-height:0;border-radius:7px;background:radial-gradient(120% 90% at 30% 20%,rgba(166,142,250,.55),rgba(139,107,247,.12) 60%),#22222B"></div></div><div style="flex:1;display:flex;flex-direction:column;gap:6px;justify-content:center"><div style="height:4px;width:85%;border-radius:2px;background:#CFCCD9"></div><div style="height:4px;width:55%;border-radius:2px;background:#3A3A47"></div><div style="height:4px;width:35%;border-radius:2px;background:#A68EFA"></div><div style="height:14px;border-radius:5px;background:#8B6BF7"></div><div style="height:11px;border-radius:4px;border:1px dashed rgba(166,142,250,.8);background:rgba(139,107,247,.14);display:flex;align-items:center;justify-content:center;gap:4px"><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i></div></div></div></div>
           </div>
           <div class="row"><span>iPhone Safari</span><span class="tg p">QA PASSED</span></div>
           <div class="row"><span>Android Chrome</span><span class="tg p">QA PASSED</span></div>
           <div class="row"><span>Desktop Chrome</span><span class="tg p">QA PASSED</span></div>
         </div>
         <div class="pn p5">
-          <span class="k" style="color:#CBBEFD">05 · Your results, checked and logged</span>
+          <span class="k" style="color:#CBBEFD">05 · Results · Trust strip test</span>
           <svg viewBox="0 0 440 240" style="flex:1;width:100%;min-height:0" role="img" aria-label="Illustration of results checked at day 45 and day 90">
             <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#8B6BF7"/><stop offset="1" stop-color="#4CC38A"/></linearGradient></defs>
             <line x1="20" y1="210" x2="420" y2="210" stroke="rgba(255,255,255,.14)"/>
@@ -370,13 +373,13 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
             <circle cx="220" cy="120" r="7" fill="#0E0E12" stroke="#A68EFA" stroke-width="3"/><circle cx="420" cy="36" r="7" fill="#0E0E12" stroke="#4CC38A" stroke-width="3"/>
             <text x="20" y="232" fill="#A09DAD" font-size="12" font-family="DM Mono">LIVE</text><text x="220" y="232" fill="#CBBEFD" font-size="12" font-family="DM Mono" text-anchor="middle">DAY 45 CHECK</text><text x="420" y="232" fill="#4CC38A" font-size="12" font-family="DM Mono" text-anchor="end">DAY 90 CHECK</text>
           </svg>
-          <div class="row"><span>Logged, so your next round starts smarter</span><span class="tg p">LEARNED</span></div>
+          <div class="row"><span>Logged to learnings</span><span class="tg p">LEARNED</span></div>
         </div>
       </div>
     </div>
 
     <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;gap:16px 36px;padding:20px 28px">
-      <div style="flex:1 1 240px;min-width:0"><div style="font-size:22px;font-weight:500;line-height:1.15">Weeks of handoffs, <span class="grad">or days to live.</span></div><span style="font-size:13px;color:#A09DAD">How long your work takes with us. Averages across Troopod's delivered projects.</span></div>
+      <div style="flex:1 1 240px;min-width:0"><div style="font-size:22px;font-weight:500;line-height:1.15">Weeks of handoffs, <span class="grad">or days to live.</span></div><span style="font-size:13px;color:#A09DAD">One team owns the fix, from diagnosis to results. Averages across Troopod's delivered projects.</span></div>
       <div><div class="big" style="color:#4CC38A">6.4<span style="font-size:16px;color:#A09DAD;letter-spacing:0"> days</span></div><span class="k">CRO audit</span></div>
       <div><div class="big" style="color:#4CC38A">3.7<span style="font-size:16px;color:#A09DAD;letter-spacing:0"> days</span></div><span class="k">UI/UX fix live</span></div>
       <div><div class="big" style="color:#4CC38A">3.4<span style="font-size:16px;color:#A09DAD;letter-spacing:0"> days</span></div><span class="k">Experiment setup</span></div>
@@ -386,11 +389,11 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
 
   <div id="proof" style="display:flex;flex-direction:column;gap:24px">
     <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 40px">
-      <div><span class="k">What brands like yours got</span><h2 class="h2" style="margin-top:10px">Proof, <span class="dim">not promises.</span></h2></div>
+      <div><span class="k">Customer results</span><h2 class="h2" style="margin-top:10px">Proof, <span class="dim">not promises.</span></h2></div>
       <a href="https://troopod.io/case-studies" style="font-size:16px;padding:10px 0">Read the case studies →</a>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));grid-auto-rows:190px;gap:14px">
-      <div class="card lift" style="grid-column:span 2;grid-row:span 2;padding:30px;position:relative;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(90% 90% at 100% 0%,rgba(139,107,247,.4),transparent 60%),#18122E;border-color:rgba(139,107,247,.4)">
+    <div style="display:grid;grid-template-columns:1.9fr 1fr 1fr;grid-auto-rows:190px;gap:14px">
+      <div class="card lift" style="grid-row:span 2;padding:30px;position:relative;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(90% 90% at 100% 0%,rgba(139,107,247,.4),transparent 60%),#18122E;border-color:rgba(139,107,247,.4)">
         <img src="assets/logos/damensch.png" alt="Damensch" style="height:20px;width:auto;align-self:flex-start;filter:brightness(0) invert(1)">
         <div class="grad" style="font-size:132px;font-weight:600;letter-spacing:-.05em;line-height:1;margin-top:18px">+179%</div>
         <div style="font-size:20px">conversion rate</div>
@@ -405,26 +408,26 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
   </div>
 
   <div id="platform" style="display:flex;flex-direction:column;gap:24px">
-    <div><span class="k">Platform</span><h2 class="h2" style="margin-top:10px">Four ways we help you hit your number.</h2></div>
+    <div><span class="k">Platform</span><h2 class="h2" style="margin-top:10px">Four ways TrooCRO helps you hit your number.</h2></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">
-      <div class="card lift pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">01</span><span style="color:#A09DAD">TrooCRO</span></div><div class="t">Barrier-led CRO</div><p>Find why your shoppers drop off and ship tested fixes on the store you already have.</p></div>
-      <div class="card lift pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">02</span><span style="color:#A09DAD">TrooLaunch</span></div><div class="t">Campaign landing pages</div><p>A page for every campaign, audience and offer you run, live in as little as a day.</p></div>
-      <div class="card lift pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">03</span><span style="color:#A09DAD">Personalisation</span></div><div class="t">Ad-to-page personalisation</div><p>Your page carries on the story your ad started, for every campaign and audience.</p></div>
+      <div class="card lift pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">01</span><span style="color:#A09DAD">TrooCRO</span></div><div class="t">Barrier-led CRO</div><p>Find why shoppers drop off and ship tested fixes on the store you already have.</p></div>
+      <div class="card lift pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">02</span><span style="color:#A09DAD">TrooLaunch</span></div><div class="t">Campaign landing pages</div><p>A page for every campaign, audience and offer, live in as little as a day.</p></div>
+      <div class="card lift pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">03</span><span style="color:#A09DAD">Personalisation</span></div><div class="t">Ad-to-page personalisation</div><p>The page carries on the story the ad started, for every campaign and audience.</p></div>
       <div class="card lift pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">04</span><span style="color:#A09DAD">TrooPerformance</span></div><div class="t">Speed, SEO &amp; AEO</div><p>Faster pages that search engines and AI assistants can read, understand and recommend.</p></div>
     </div>
   </div>
 
   <div style="display:flex;flex-wrap:wrap;gap:28px 56px;align-items:center">
     <div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px">
-      <span class="k">Why not a tool or an agency</span>
+      <span class="k">How we stack up</span>
       <h2 class="h2">Smarter than tools. <span class="dim">Faster than agencies.</span></h2>
-      <p style="margin:0;font-size:16px;color:#CFCCD9;max-width:420px">A tool shows you numbers and leaves the work to you. An agency takes weeks. With us you get the reason, the fix and the result, and you approve what goes live.</p>
+      <p style="margin:0;font-size:16px;color:#CFCCD9;max-width:420px">Barrier-led diagnosis and an in-house build team in one system. TrooCRO finds the fix, builds it and measures it, while you set the priorities and approve what goes live.</p>
     </div>
     <div class="card" style="flex:1.4 1 480px;min-width:0;padding:14px 26px">
       <div role="table" aria-label="TrooCRO compared with CRO tools and CRO agencies" style="position:relative;font-size:16px">
-        <div aria-hidden="true" style="position:absolute;top:0;bottom:0;right:0;width:19%;border-radius:12px;background:rgba(139,107,247,.14)"></div>
+        <div aria-hidden="true" class="shine"></div>
         <div role="row" class="cr" style="border-top:0;padding:12px 0"><span role="columnheader"></span><span role="columnheader" class="k" style="font-size:11px">Tools</span><span role="columnheader" class="k" style="font-size:11px">Agencies</span><span role="columnheader" class="k" style="font-size:11px;color:#F4F3F8">TrooCRO</span></div>
-        <div role="row" class="cr"><span role="rowheader">Tells you why, not just what</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Builds the fix for you</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Your changes live in days</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Benchmarks for your category</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">No designer or dev needed on your side</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Your results checked at 45 and 90 days</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="tick" aria-label="Yes">✓</span></div>
+        <div role="row" class="cr"><span role="rowheader">Finds why, not just what</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Builds the fix for you</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Changes live in days</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Category benchmarks</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">No designer or dev needed on your side</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Results checked at 45 and 90 days</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="tick" aria-label="Yes">✓</span></div>
       </div>
     </div>
   </div>
@@ -432,13 +435,13 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
   <div style="display:flex;flex-direction:column;gap:18px">
     <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 32px">
       <div style="font-size:26px;font-weight:600;letter-spacing:-.02em">Built to protect your store.</div>
-      <div class="m" style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#CFCCD9;align-items:center"><span style="color:#A09DAD;font-family:'DM Sans',sans-serif;font-size:14px;margin-right:4px">Works with your stack</span><span class="pill">Shopify</span><span class="pill">Google Analytics 4</span><span class="pill">Tag Manager</span><span class="pill">Microsoft Clarity</span><span class="pill">PageSpeed Insights</span><span class="pill">Meta Ads</span><span class="pill">Google Ads</span></div>
+      <div class="m" style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#CFCCD9;align-items:center;width:100%;margin-top:6px"><span style="color:#A09DAD;font-family:'DM Sans',sans-serif;font-size:14px;flex:0 0 100%;margin-bottom:4px">Works with the stack you already run</span><span class="itile"><svg viewBox="0 0 20 20"><path d="M13.6 4.1c0-.1-.1-.1-.2-.1l-1.4-.1-1-1.1c-.1-.1-.3-.1-.4 0l-.5.2C9.8 2.3 9.4 2 8.8 2c-1.3 0-2 1.7-2.2 2.5l-1 .3c-.3.1-.3.1-.4.4L4 13.5 11 15l3.6-.8L13.6 4.1ZM10 3.4l-1 .3V3.5c0-.5-.1-.8-.2-1 .5 0 .9.4 1.2.9Z" fill="#95BF47"/></svg>Shopify</span><span class="itile"><svg viewBox="0 0 20 20"><rect x="12" y="3" width="4" height="14" rx="2" fill="#F9AB00"/><rect x="7" y="8" width="4" height="9" rx="2" fill="#E37400"/><circle cx="4.5" cy="15" r="2" fill="#E37400"/></svg>Google Analytics 4</span><span class="itile"><svg viewBox="0 0 20 20"><path d="m10 2 8 8-8 8-8-8 8-8Z" fill="#4285F4"/><path d="m10 6 4 4-4 4-4-4 4-4Z" fill="#fff" opacity=".85"/></svg>Tag Manager</span><span class="itile"><svg viewBox="0 0 20 20"><rect x="2" y="2" width="7" height="7" fill="#F25022"/><rect x="11" y="2" width="7" height="7" fill="#7FBA00"/><rect x="2" y="11" width="7" height="7" fill="#00A4EF"/><rect x="11" y="11" width="7" height="7" fill="#FFB900"/></svg>Microsoft Clarity</span><span class="itile"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#0CCE6B" stroke-width="2"/><path d="m10 10 3.5-3.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>PageSpeed Insights</span><span class="itile"><svg viewBox="0 0 20 20"><path d="M3 12c0-3 1.6-6 3.7-6 1.5 0 2.5 1.4 3.3 3 .8-1.6 1.8-3 3.3-3C15.4 6 17 9 17 12c0 1.6-.8 2.6-1.9 2.6-1.4 0-2.4-1.8-3.4-3.8L10 8.4l-1.7 2.4c-1 2-2 3.8-3.4 3.8C3.8 14.6 3 13.6 3 12Z" fill="none" stroke="#0081FB" stroke-width="1.6"/></svg>Meta Ads</span><span class="itile"><svg viewBox="0 0 20 20"><path d="m7.5 3 6.5 11.3" stroke="#FBBC04" stroke-width="3.4" stroke-linecap="round"/><path d="M7.5 3 2.8 11.2" stroke="#4285F4" stroke-width="3.4" stroke-linecap="round"/><circle cx="4" cy="15" r="2.1" fill="#34A853"/></svg>Google Ads</span></div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 28px;border-top:1px solid rgba(255,255,255,.14)">
       <div class="tp"><div>You approve every change</div><p>Nothing reaches your shoppers until you sign off on it.</p></div>
-      <div class="tp"><div>Every fix traces to a buyer barrier</div><p>You always know which barrier a change answers and why it should work.</p></div>
+      <div class="tp"><div>Every fix traces to a buyer barrier</div><p>Each change links back to the barrier and root cause it answers, so you know why it should work.</p></div>
       <div class="tp"><div>Speed-safe builds</div><p>Changes are built with page speed in mind, so fixes don't slow your store down.</p></div>
-      <div class="tp"><div>Checked at 45 and 90 days</div><p>You see what each change did to the metric it was meant to move.</p></div>
+      <div class="tp"><div>Results checked at 45 and 90 days</div><p>Every shipped change gets a 45-day and a 90-day check on the metric it was meant to move.</p></div>
     </div>
   </div>
 
@@ -447,8 +450,8 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
       <div class="blob" style="width:600px;height:400px;left:50%;top:-220px;margin-left:-300px;background:rgba(139,107,247,.55)"></div>
       <div class="tex dots" style="-webkit-mask-image:radial-gradient(60% 90% at 50% 0%,#000,transparent 75%);mask-image:radial-gradient(60% 90% at 50% 0%,#000,transparent 75%)"></div>
       <div style="position:relative;padding:72px 32px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px">
-        <h2 class="h2" style="font-size:56px;max-width:760px">Your store, better <span class="grad">every week.</span></h2>
-        <p style="margin:0;font-size:17px;color:#CFCCD9;max-width:520px">We keep finding your next barrier, fixing it and measuring the lift. Start with the reasons on your page.</p>
+        <h2 class="h2" style="font-size:56px;max-width:760px">A store that gets better <span class="grad">every week.</span></h2>
+        <p style="margin:0;font-size:17px;color:#CFCCD9;max-width:520px">TrooCRO keeps finding the next barrier, fixing it and measuring the lift.</p>
         <form class="url" data-lt-form novalidate aria-label="Analyze your site">
           <label for="u2" class="m" style="font-size:15px;color:#A68EFA">https://</label>
           <input id="u2" type="text" name="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com">
@@ -527,6 +530,9 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
 .pc{padding:22px}
 .pc .t{font-size:21px;font-weight:500;margin:28px 0 6px;line-height:1.2}.pc p{margin:0;font-size:15px;color:#CFCCD9}
 .sc{padding:22px;display:flex;flex-direction:column}
+.shine{position:absolute;top:0;bottom:0;right:0;width:19%;border-radius:14px;background:linear-gradient(118deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,0) 30%),radial-gradient(130% 55% at 50% 0%,rgba(166,142,250,.5),rgba(166,142,250,0) 70%),linear-gradient(180deg,rgba(139,107,247,.28),rgba(139,107,247,.1));border:1px solid rgba(203,190,253,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px rgba(139,107,247,.12),0 10px 36px -6px rgba(139,107,247,.5)}
+.itile{display:inline-flex;align-items:center;gap:10px;background:#131318;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;font:500 14px 'DM Sans',sans-serif;color:#F4F3F8;white-space:nowrap}
+.itile svg{width:20px;height:20px;flex:none}.igrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.igrid .itile{gap:8px;padding:11px 12px;font-size:13px;min-width:0}.igrid .itile:last-child{grid-column:1/-1;justify-content:center}
 @keyframes scan{from{top:-70px}to{top:100%}}
 @keyframes pulse{0%{opacity:.9;scale:.7}100%{opacity:0;scale:1.15}}
 @keyframes drift{from{transform:translate(0,0)}to{transform:translate(-60px,40px)}}
@@ -538,12 +544,9 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){.hp *{animation:none!important;transition:none!important}}
 
 /* ---------- full-screen scroll + reveal ---------- */
-html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
-.wrap{gap:0;padding-top:0;padding-bottom:0}
-.wrap>div{min-height:100vh;min-height:100svh;scroll-snap-align:start;justify-content:center;align-content:center;padding:20px 0}
-.wrap>div:nth-last-child(2){min-height:0;scroll-snap-align:none;padding-bottom:36px}
-.wrap>div:last-child{min-height:0;scroll-snap-align:end}
-@keyframes rise{from{opacity:0;translate:0 60px;filter:blur(6px)}to{opacity:1;translate:0 0;filter:blur(0)}}
+html{scroll-behavior:smooth}
+.wrap{max-width:1296px;padding:20px clamp(20px,4vw,48px) 40px;gap:112px}
+@keyframes rise{from{opacity:0;translate:0 36px;filter:blur(4px)}to{opacity:1;translate:0 0;filter:blur(0)}}
 @supports (animation-timeline:view()){
 .wrap>div:not(:first-child)>*,.how>*{animation:rise linear both;animation-timeline:view();animation-range:entry 5% entry 75%}
 .wrap>div:not(:first-child)>*:nth-child(2){animation-range:entry 15% entry 90%}
@@ -554,10 +557,8 @@ html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
 .js-reveal .wrap>div:not(:first-child)>*:nth-child(2){transition-delay:.08s}
 .js-reveal .wrap>div:not(:first-child)>*:nth-child(3){transition-delay:.16s}
 .js-reveal .wrap>div.in>*{opacity:1!important;translate:0 0!important;filter:none!important}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;scroll-snap-type:none}.js-reveal .wrap>div>*{opacity:1!important;translate:none!important;filter:none!important}}
-html{scroll-snap-type:y proximity}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js-reveal .wrap>div>*{opacity:1!important;translate:none!important;filter:none!important}}
 .hp{max-width:480px;margin:0 auto}
-.wrap>div{padding:14px 0}
 
 .wrap{padding:8px 16px 24px;gap:52px}
 .h1{font-size:34px;line-height:1.04;letter-spacing:-.035em}
@@ -574,7 +575,7 @@ html{scroll-snap-type:y proximity}
 .mq>div{gap:44px}.mq img{height:22px}
 .lb{padding:10px 14px;border-color:rgba(255,255,255,.14);border-radius:99px;flex:none;gap:8px;align-items:center;min-height:44px}
 .lb .t{font-size:14px;white-space:nowrap}
-.dd{display:none;margin:0;font-size:15px;color:#CFCCD9;min-height:68px}
+.dd{display:none;margin:0;font-size:15px;color:#CFCCD9;min-height:96px}.dd b{display:block;font-size:19px;font-weight:600;letter-spacing:-.01em;color:#F4F3F8;margin-bottom:4px}.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.steps .lb{justify-content:center;padding:0;border-radius:12px;min-height:44px}.steps .lb .t{display:none}.steps .lb .m{font-size:14px!important}
 #s1:checked~.how .d1,#s2:checked~.how .d2,#s3:checked~.how .d3,#s4:checked~.how .d4,#s5:checked~.how .d5{display:block}
 .row{font-size:13px;padding:9px 11px;line-height:1.3}.tg{font-size:10px}
 .pn [style*="space-around"]{font-size:11px!important;padding:12px 4px!important}
@@ -583,11 +584,13 @@ html{scroll-snap-type:y proximity}
 .cr{grid-template-columns:46% 18% 18% 18%;padding:12px 0;font-size:14px}
 .tp{padding:14px 0;border-top:1px solid rgba(255,255,255,.14);margin-top:0}.tp:first-child{border-top:2px solid #8B6BF7;margin-top:-1px}
 
+.wrap{padding:10px 16px 28px;gap:44px}
+.shine{width:18%}
+
 .lp-err{margin:-4px 0 0;font-size:14px;color:#EF6B57}
 .url button[disabled]{opacity:.7;cursor:progress}
 .wrap>div{min-height:0!important;scroll-snap-align:none!important}
 .mq img[src*="titan"]{height:26px}.mq img[src*="mia-by-tanishq"]{height:31px}.mq img[src*="durex"]{height:22px}.mq img[src*="bombay-shaving-company"]{height:27px}.mq img[src*="wellbeing-nutrition"]{height:31px}.mq img[src*="essor"]{height:17px}.mq img[src*="damensch"]{height:15px}.mq img[src*="homelane"]{height:15px}.mq img{opacity:.7}
-.wrap{gap:56px}
 </style><div class="hp mob">
 <div class="wrap">
 
@@ -604,9 +607,8 @@ html{scroll-snap-type:y proximity}
       <div class="blob" style="width:320px;height:320px;right:-120px;top:240px;background:rgba(139,107,247,.42)"></div>
       <div class="tex dots" style="-webkit-mask-image:radial-gradient(90% 50% at 50% 75%,#000,transparent 80%);mask-image:radial-gradient(90% 50% at 50% 75%,#000,transparent 80%)"></div>
       <div style="position:relative;display:flex;flex-direction:column;gap:12px;padding:20px 18px 6px">
-        <span class="k" style="color:#CBBEFD;display:flex;align-items:center;gap:8px;font-size:11px"><span style="width:8px;height:8px;border-radius:50%;background:#4CC38A;box-shadow:0 0 12px #4CC38A;flex:none"></span>Your store, checked against 937 signals</span>
-        <h1 class="h1">Every sale your store loses has a reason. <span class="grad">TrooCRO finds it.</span></h1>
-        <p style="margin:0;font-size:15px;color:#CFCCD9">Paste your store link. In 2 minutes, see what stops your shoppers from buying.</p>
+        <h1 class="h1">Every lost sale has a reason. <span class="grad">TrooCRO finds it.</span></h1>
+        <p style="margin:0;font-size:15px;color:#CFCCD9">Strategists, a barrier engine and dev agents run your CRO program end to end. You decide what goes live.</p>
         <form class="url" data-lt-form novalidate aria-label="Analyze your site">
           <label for="u1" class="m" style="font-size:15px;color:#A68EFA;padding-left:10px">https://</label>
           <input id="u1" type="text" name="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com" aria-label="Your store link">
@@ -614,7 +616,7 @@ html{scroll-snap-type:y proximity}
         </form>
 <p class="lp-err" data-lt-err role="alert" hidden></p>
         <div style="display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:#A09DAD">
-          <span>Free. No login needed to start.</span><a href="https://troopod.io/troocro/contact.html">Or book a demo →</a>
+          <span>Takes about 2 minutes.</span><a href="https://troopod.io/troocro/contact.html">Or book a demo →</a>
         </div>
         <div class="scan" aria-hidden="true">
           <div class="ring" style="width:220px;height:220px"></div>
@@ -635,7 +637,7 @@ html{scroll-snap-type:y proximity}
         </div>
       </div>
       <div style="position:relative;border-top:1px solid rgba(255,255,255,.08);padding:12px 0 14px;display:flex;flex-direction:column;gap:10px;text-align:center">
-        <span style="font-size:13px;color:#A09DAD">Brands like yours: <b style="color:#F4F3F8;font-weight:500">50+ D2C brands grow with us</b></span>
+        <span style="font-size:13px;color:#A09DAD">Building revenue for <b style="color:#F4F3F8;font-weight:500">100+ D2C brands</b></span>
         <div class="mq"><div><img src="assets/logos/titan.png" alt="Titan"><img src="assets/logos/mia-by-tanishq.png" alt="Mia by Tanishq"><img src="assets/logos/durex.png" alt="Durex"><img src="assets/logos/bombay-shaving-company.png" alt="Bombay Shaving Company"><img src="assets/logos/wellbeing-nutrition.png" alt="Wellbeing Nutrition"><img src="assets/logos/essor.png" alt="Essor"><img src="assets/logos/damensch.png" alt="Damensch"><img src="assets/logos/homelane.png" alt="HomeLane">
           <img src="assets/logos/titan.png" alt=""><img src="assets/logos/mia-by-tanishq.png" alt=""><img src="assets/logos/durex.png" alt=""><img src="assets/logos/bombay-shaving-company.png" alt=""><img src="assets/logos/wellbeing-nutrition.png" alt=""><img src="assets/logos/essor.png" alt=""><img src="assets/logos/damensch.png" alt=""><img src="assets/logos/homelane.png" alt=""></div></div>
       </div>
@@ -647,40 +649,38 @@ html{scroll-snap-type:y proximity}
     <div class="how" style="display:flex;flex-direction:column;gap:14px">
       <span class="k">How it works</span>
       <h2 class="h2">You own the revenue goal. <span class="dim">We own the execution.</span></h2>
-      <div style="display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px">
+      <div class="steps">
         <label class="lb l1" for="s1"><span class="m" style="color:#A68EFA;font-size:12px">01</span><span class="t">Diagnose</span></label>
         <label class="lb l2" for="s2"><span class="m" style="color:#A68EFA;font-size:12px">02</span><span class="t">Find the barriers</span></label>
         <label class="lb l3" for="s3"><span class="m" style="color:#A68EFA;font-size:12px">03</span><span class="t">Design the fix</span></label>
         <label class="lb l4" for="s4"><span class="m" style="color:#A68EFA;font-size:12px">04</span><span class="t">Build &amp; QA</span></label>
         <label class="lb l5" for="s5"><span class="m" style="color:#A68EFA;font-size:12px">05</span><span class="t">Measure &amp; learn</span></label>
       </div>
-      <p class="dd d1">We score your business fundamentals, traffic and funnel across five modules to find the one constraint holding you back the most.</p>
-      <p class="dd d2">Every page on your store is checked against 937 signals. Each failure is tagged to the buyer barrier and root cause behind it.</p>
-      <p class="dd d3">Each failure maps to a fix from our playbook, designed in your brand. Nothing moves until you approve it.</p>
-      <p class="dd d4">Dev agents build the change on your live store and test it on every device before your shoppers see it.</p>
-      <p class="dd d5">We check your results at 45 and 90 days and log them, so your next round starts smarter.</p>
+      <p class="dd d1"><b>Diagnose</b>Six modules score your business fundamentals, traffic, UI and funnel to find the one constraint that matters most.</p>
+      <p class="dd d2"><b>Find the barriers</b>Every page is checked against 937 signals, and each failure is tagged to a buyer barrier and a root cause.</p>
+      <p class="dd d3"><b>Design the fix</b>Each failure maps to a fix from our playbook, designed in your brand and approved by you.</p>
+      <p class="dd d4"><b>Build &amp; QA</b>Dev agents build the change on your live store and test it on every device before it ships.</p>
+      <p class="dd d5"><b>Measure &amp; learn</b>Results are checked at 45 and 90 days and logged, so the next round starts smarter.</p>
       <div class="card dots" style="min-height:430px;padding:16px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:12px;box-shadow:inset 0 0 90px rgba(139,107,247,.14)">
         <div aria-hidden="true" style="display:flex;align-items:center;gap:7px"><span style="width:9px;height:9px;border-radius:50%;background:#22222B"></span><span style="width:9px;height:9px;border-radius:50%;background:#22222B"></span><span style="width:9px;height:9px;border-radius:50%;background:#22222B"></span><span class="m" style="flex:1;margin-left:8px;font-size:12px;color:#A09DAD;background:#131318;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:5px 12px">yourstore.com</span></div>
         <div aria-hidden="true" style="display:flex;gap:6px"><span class="g g1"></span><span class="g g2"></span><span class="g g3"></span><span class="g g4"></span><span class="g g5"></span></div>
         <div class="pn p1">
-          <span class="k" style="color:#CBBEFD">01 · Your five module scores</span>
-          <div style="display:flex;gap:12px;align-items:flex-end;flex:1;padding-top:10px">
-            <div style="flex:1;height:62%;border-radius:12px 12px 0 0;background:#22222B"></div><div style="flex:1;height:80%;border-radius:12px 12px 0 0;background:#22222B"></div><div style="flex:1;height:34%;border-radius:12px 12px 0 0;background:linear-gradient(#EF6B57,#7a2e22);box-shadow:0 0 40px rgba(239,107,87,.5)"></div><div style="flex:1;height:70%;border-radius:12px 12px 0 0;background:#22222B"></div><div style="flex:1;height:54%;border-radius:12px 12px 0 0;background:#22222B"></div>
-          </div>
-          <div class="row" style="border-color:rgba(239,107,87,.5)"><span>The one constraint that matters most</span><span class="tg f">FOUND</span></div>
+          <span class="k" style="color:#CBBEFD">01 · Diagnose · six modules scored</span>
+          <div style="display:flex;gap:6px;align-items:stretch;flex:1;min-height:150px;padding-top:10px"><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0"><div style="height:70%;border-radius:9px 9px 0 0;background:#22222B"></div><span style="font:500 8.5px 'DM Mono',monospace;text-transform:uppercase;text-align:center;color:#A09DAD">Barriers</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0"><div style="height:62%;border-radius:9px 9px 0 0;background:#22222B"></div><span style="font:500 8.5px 'DM Mono',monospace;text-transform:uppercase;text-align:center;color:#A09DAD">Business</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0"><div style="height:34%;border-radius:9px 9px 0 0;background:linear-gradient(#EF6B57,#7a2e22);box-shadow:0 0 40px rgba(239,107,87,.5)"></div><span style="font:500 8.5px 'DM Mono',monospace;text-transform:uppercase;text-align:center;color:#EF6B57">Traffic</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0"><div style="height:54%;border-radius:9px 9px 0 0;background:#22222B"></div><span style="font:500 8.5px 'DM Mono',monospace;text-transform:uppercase;text-align:center;color:#A09DAD">UI</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0"><div style="height:80%;border-radius:9px 9px 0 0;background:#22222B"></div><span style="font:500 8.5px 'DM Mono',monospace;text-transform:uppercase;text-align:center;color:#A09DAD">Funnel</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0"><div style="height:58%;border-radius:9px 9px 0 0;background:#22222B"></div><span style="font:500 8.5px 'DM Mono',monospace;text-transform:uppercase;text-align:center;color:#A09DAD">Evidence</span></div></div>
+          <div class="row" style="border-color:rgba(239,107,87,.5)"><span>Biggest constraint: traffic quality</span><span class="tg f">FOUND</span></div>
         </div>
         <div class="pn p2">
-          <span class="k" style="color:#CBBEFD">02 · Your product page · 6 of 937 signals</span>
+          <span class="k" style="color:#CBBEFD">02 · Signals checked on this page</span>
           <div class="row"><span>Star rating not visible at top of page</span><span class="tg f">FAIL · B13 B07</span></div>
           <div class="row"><span>Shipping, ETA and returns not visible</span><span class="tg f">FAIL · B08 B09</span></div>
           <div class="row"><span class="dim">Price visible above the fold</span><span class="tg p">PASS</span></div>
           <div class="row"><span>No price anchor next to the price</span><span class="tg f">FAIL · B05</span></div>
           <div class="row"><span class="dim">Add to cart visible on first screen</span><span class="tg p">PASS</span></div>
           <div class="row"><span>COD check at pincode level missing</span><span class="tg f">FAIL · B10</span></div>
-          <div style="margin-top:auto;background:#18122E;border:1px solid rgba(139,107,247,.55);border-radius:14px;padding:14px 16px"><span class="k" style="color:#CBBEFD">Your top barrier</span><div style="font-size:19px;font-weight:500">B13 Social validation: do others endorse this?</div></div>
+          <div style="margin-top:auto;background:#18122E;border:1px solid rgba(139,107,247,.55);border-radius:14px;padding:14px 16px"><span class="k" style="color:#CBBEFD">Top barrier</span><div style="font-size:19px;font-weight:500">B13 Social validation: do others endorse this?</div></div>
         </div>
         <div class="pn p3">
-          <span class="k" style="color:#CBBEFD">03 · Your fix, in your brand</span>
+          <span class="k" style="color:#CBBEFD">03 · Fix · Trust strip</span>
           <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:360px;margin:0 auto;width:100%">
             <div class="bar" style="width:70%;height:14px"></div><div class="bar" style="width:40%"></div>
             <div style="height:48px;border-radius:12px;background:#8B6BF7;display:flex;align-items:center;justify-content:center;color:#0A0A0C;font-weight:600">Add to cart</div>
@@ -689,18 +689,18 @@ html{scroll-snap-type:y proximity}
           <div class="row"><span>Trust strip below Add to cart</span><span class="tg p">APPROVED BY YOU</span></div>
         </div>
         <div class="pn p4">
-          <span class="k" style="color:#CBBEFD">04 · Built on your live store</span>
+          <span class="k" style="color:#CBBEFD">04 · QA across devices</span>
           <div style="flex:1;display:flex;gap:14px;align-items:flex-end;justify-content:center;padding:10px 0">
-            <div style="width:78px;height:150px;border-radius:16px;border:1px solid rgba(255,255,255,.22);background:#131318"></div>
-            <div style="width:84px;height:162px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:#131318"></div>
-            <div style="flex:1;max-width:240px;height:150px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#131318"></div>
+            <div style="position:relative;width:78px;height:150px;border-radius:16px;border:1px solid rgba(255,255,255,.22);background:#131318;padding:7px;display:flex;flex-direction:column;gap:5px"><div style="position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#4CC38A;color:#0A0A0C;font:700 11px/18px 'DM Sans',sans-serif;text-align:center;box-shadow:0 0 0 3px #0E0E12">✓</div><div style="align-self:center;width:22px;height:4px;border-radius:2px;background:#2A2A34"></div><div style="flex:1;min-height:0;border-radius:7px;background:radial-gradient(120% 90% at 30% 20%,rgba(166,142,250,.55),rgba(139,107,247,.12) 60%),#22222B"></div><div style="height:4px;width:70%;border-radius:2px;background:#CFCCD9"></div><div style="height:4px;width:42%;border-radius:2px;background:#3A3A47"></div><div style="height:14px;border-radius:5px;background:#8B6BF7"></div><div style="height:11px;border-radius:4px;border:1px dashed rgba(166,142,250,.8);background:rgba(139,107,247,.14);display:flex;align-items:center;justify-content:center;gap:4px"><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i></div></div>
+            <div style="position:relative;width:84px;height:162px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:#131318;padding:7px;display:flex;flex-direction:column;gap:5px"><div style="position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#4CC38A;color:#0A0A0C;font:700 11px/18px 'DM Sans',sans-serif;text-align:center;box-shadow:0 0 0 3px #0E0E12">✓</div><div style="align-self:center;width:6px;height:4px;border-radius:2px;background:#2A2A34"></div><div style="flex:1;min-height:0;border-radius:7px;background:radial-gradient(120% 90% at 30% 20%,rgba(166,142,250,.55),rgba(139,107,247,.12) 60%),#22222B"></div><div style="height:4px;width:70%;border-radius:2px;background:#CFCCD9"></div><div style="height:4px;width:42%;border-radius:2px;background:#3A3A47"></div><div style="height:14px;border-radius:5px;background:#8B6BF7"></div><div style="height:11px;border-radius:4px;border:1px dashed rgba(166,142,250,.8);background:rgba(139,107,247,.14);display:flex;align-items:center;justify-content:center;gap:4px"><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i></div></div>
+            <div style="position:relative;flex:1;max-width:240px;height:150px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#131318;display:flex;flex-direction:column"><div style="position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#4CC38A;color:#0A0A0C;font:700 11px/18px 'DM Sans',sans-serif;text-align:center;box-shadow:0 0 0 3px #0E0E12">✓</div><div style="display:flex;gap:4px;padding:7px 9px;border-bottom:1px solid rgba(255,255,255,.08)"><i style="width:5px;height:5px;border-radius:50%;background:#3A3A47"></i><i style="width:5px;height:5px;border-radius:50%;background:#3A3A47"></i><i style="width:5px;height:5px;border-radius:50%;background:#3A3A47"></i></div><div style="flex:1;min-height:0;display:flex;gap:9px;padding:9px"><div style="flex:1.1;display:flex"><div style="flex:1;min-height:0;border-radius:7px;background:radial-gradient(120% 90% at 30% 20%,rgba(166,142,250,.55),rgba(139,107,247,.12) 60%),#22222B"></div></div><div style="flex:1;display:flex;flex-direction:column;gap:6px;justify-content:center"><div style="height:4px;width:85%;border-radius:2px;background:#CFCCD9"></div><div style="height:4px;width:55%;border-radius:2px;background:#3A3A47"></div><div style="height:4px;width:35%;border-radius:2px;background:#A68EFA"></div><div style="height:14px;border-radius:5px;background:#8B6BF7"></div><div style="height:11px;border-radius:4px;border:1px dashed rgba(166,142,250,.8);background:rgba(139,107,247,.14);display:flex;align-items:center;justify-content:center;gap:4px"><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i><i style="width:3px;height:3px;border-radius:50%;background:#4CC38A"></i></div></div></div></div>
           </div>
           <div class="row"><span>iPhone Safari</span><span class="tg p">QA PASSED</span></div>
           <div class="row"><span>Android Chrome</span><span class="tg p">QA PASSED</span></div>
           <div class="row"><span>Desktop Chrome</span><span class="tg p">QA PASSED</span></div>
         </div>
         <div class="pn p5">
-          <span class="k" style="color:#CBBEFD">05 · Your results, checked and logged</span>
+          <span class="k" style="color:#CBBEFD">05 · Results · Trust strip test</span>
           <svg viewBox="0 0 440 240" style="flex:1;width:100%;min-height:0" role="img" aria-label="Illustration of results checked at day 45 and day 90">
             <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#8B6BF7"/><stop offset="1" stop-color="#4CC38A"/></linearGradient></defs>
             <line x1="20" y1="210" x2="420" y2="210" stroke="rgba(255,255,255,.14)"/>
@@ -709,12 +709,12 @@ html{scroll-snap-type:y proximity}
             <circle cx="220" cy="120" r="7" fill="#0E0E12" stroke="#A68EFA" stroke-width="3"/><circle cx="420" cy="36" r="7" fill="#0E0E12" stroke="#4CC38A" stroke-width="3"/>
             <text x="20" y="232" fill="#A09DAD" font-size="12" font-family="DM Mono">LIVE</text><text x="220" y="232" fill="#CBBEFD" font-size="12" font-family="DM Mono" text-anchor="middle">DAY 45 CHECK</text><text x="420" y="232" fill="#4CC38A" font-size="12" font-family="DM Mono" text-anchor="end">DAY 90 CHECK</text>
           </svg>
-          <div class="row"><span>Logged, so your next round starts smarter</span><span class="tg p">LEARNED</span></div>
+          <div class="row"><span>Logged to learnings</span><span class="tg p">LEARNED</span></div>
         </div>
       </div>
     </div>
     <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px">
-      <div><div style="font-size:20px;font-weight:500;line-height:1.15">Weeks of handoffs, <span class="grad">or days to live.</span></div><span style="font-size:13px;color:#A09DAD">How long your work takes with us. Averages across Troopod's delivered projects.</span></div>
+      <div><div style="font-size:20px;font-weight:500;line-height:1.15">Weeks of handoffs, <span class="grad">or days to live.</span></div><span style="font-size:13px;color:#A09DAD">One team owns the fix, from diagnosis to results. Averages across Troopod's delivered projects.</span></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 12px">
         <div><div class="big" style="color:#4CC38A">6.4<span style="font-size:14px;color:#A09DAD;letter-spacing:0"> days</span></div><span class="k" style="font-size:11px">CRO audit</span></div>
         <div><div class="big" style="color:#4CC38A">3.7<span style="font-size:14px;color:#A09DAD;letter-spacing:0"> days</span></div><span class="k" style="font-size:11px">UI/UX fix live</span></div>
@@ -725,7 +725,7 @@ html{scroll-snap-type:y proximity}
   </div>
 
   <div id="proof" style="display:flex;flex-direction:column;gap:14px">
-    <span class="k">What brands like yours got</span>
+    <span class="k">Customer results</span>
     <h2 class="h2">Proof, <span class="dim">not promises.</span></h2>
     <div class="card" style="padding:22px;display:flex;flex-direction:column;background:radial-gradient(90% 90% at 100% 0%,rgba(139,107,247,.4),transparent 60%),#18122E;border-color:rgba(139,107,247,.4)">
       <img src="assets/logos/damensch.png" alt="Damensch" style="height:16px;width:auto;align-self:flex-start;filter:brightness(0) invert(1)">
@@ -745,21 +745,21 @@ html{scroll-snap-type:y proximity}
 
   <div id="platform" style="display:flex;flex-direction:column;gap:14px">
     <span class="k">Platform</span>
-    <h2 class="h2">Four ways we help you hit your number.</h2>
-    <div class="card pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">01</span><span style="color:#A09DAD">TrooCRO</span></div><div class="t">Barrier-led CRO</div><p>Find why your shoppers drop off and ship tested fixes on the store you already have.</p></div>
-    <div class="card pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">02</span><span style="color:#A09DAD">TrooLaunch</span></div><div class="t">Campaign landing pages</div><p>A page for every campaign, audience and offer you run, live in as little as a day.</p></div>
-    <div class="card pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">03</span><span style="color:#A09DAD">Personalisation</span></div><div class="t">Ad-to-page personalisation</div><p>Your page carries on the story your ad started, for every campaign and audience.</p></div>
+    <h2 class="h2">Four ways TrooCRO helps you hit your number.</h2>
+    <div class="card pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">01</span><span style="color:#A09DAD">TrooCRO</span></div><div class="t">Barrier-led CRO</div><p>Find why shoppers drop off and ship tested fixes on the store you already have.</p></div>
+    <div class="card pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">02</span><span style="color:#A09DAD">TrooLaunch</span></div><div class="t">Campaign landing pages</div><p>A page for every campaign, audience and offer, live in as little as a day.</p></div>
+    <div class="card pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">03</span><span style="color:#A09DAD">Personalisation</span></div><div class="t">Ad-to-page personalisation</div><p>The page carries on the story the ad started, for every campaign and audience.</p></div>
     <div class="card pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">04</span><span style="color:#A09DAD">TrooPerformance</span></div><div class="t">Speed, SEO &amp; AEO</div><p>Faster pages that search engines and AI assistants can read, understand and recommend.</p></div>
   </div>
 
   <div style="display:flex;flex-direction:column;gap:14px">
-    <span class="k">Why not a tool or an agency</span>
+    <span class="k">How we stack up</span>
     <h2 class="h2">Smarter than tools. <span class="dim">Faster than agencies.</span></h2>
     <div class="card" style="padding:6px 14px">
       <div role="table" aria-label="TrooCRO compared with CRO tools and CRO agencies" style="position:relative;font-size:16px">
-        <div aria-hidden="true" style="position:absolute;top:0;bottom:0;right:0;width:19%;border-radius:12px;background:rgba(139,107,247,.14)"></div>
+        <div aria-hidden="true" class="shine"></div>
         <div role="row" class="cr" style="border-top:0;padding:12px 0"><span role="columnheader"></span><span role="columnheader" class="k" style="font-size:11px">Tools</span><span role="columnheader" class="k" style="font-size:11px">Agencies</span><span role="columnheader" class="k" style="font-size:11px;color:#F4F3F8">TrooCRO</span></div>
-        <div role="row" class="cr"><span role="rowheader">Tells you why, not just what</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Builds the fix for you</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Your changes live in days</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Benchmarks for your category</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">No designer or dev needed on your side</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Your results checked at 45 and 90 days</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="tick" aria-label="Yes">✓</span></div>
+        <div role="row" class="cr"><span role="rowheader">Finds why, not just what</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Builds the fix for you</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Changes live in days</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Category benchmarks</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">No designer or dev needed on your side</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="tick" aria-label="Yes">✓</span></div><div role="row" class="cr"><span role="rowheader">Results checked at 45 and 90 days</span><span role="cell" aria-label="Yes">✓</span><span role="cell" class="x" aria-label="No">×</span><span role="cell" class="tick" aria-label="Yes">✓</span></div>
       </div>
     </div>
   </div>
@@ -768,20 +768,20 @@ html{scroll-snap-type:y proximity}
     <h2 class="h2" style="font-size:26px">Built to protect your store.</h2>
     <div style="border-top:1px solid rgba(255,255,255,.14)">
       <div class="tp"><div>You approve every change</div><p>Nothing reaches your shoppers until you sign off on it.</p></div>
-      <div class="tp"><div>Every fix traces to a buyer barrier</div><p>You always know which barrier a change answers and why it should work.</p></div>
+      <div class="tp"><div>Every fix traces to a buyer barrier</div><p>Each change links back to the barrier and root cause it answers, so you know why it should work.</p></div>
       <div class="tp"><div>Speed-safe builds</div><p>Changes are built with page speed in mind, so fixes don't slow your store down.</p></div>
-      <div class="tp"><div>Checked at 45 and 90 days</div><p>You see what each change did to the metric it was meant to move.</p></div>
+      <div class="tp"><div>Results checked at 45 and 90 days</div><p>Every shipped change gets a 45-day and a 90-day check on the metric it was meant to move.</p></div>
     </div>
-    <span style="color:#A09DAD;font-size:14px">Works with your stack</span>
-    <div class="m" style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#CFCCD9"><span class="pill">Shopify</span><span class="pill">Google Analytics 4</span><span class="pill">Tag Manager</span><span class="pill">Microsoft Clarity</span><span class="pill">PageSpeed Insights</span><span class="pill">Meta Ads</span><span class="pill">Google Ads</span></div>
+    <span style="color:#A09DAD;font-size:14px">Works with the stack you already run</span>
+    <div class="m igrid"><span class="itile"><svg viewBox="0 0 20 20"><path d="M13.6 4.1c0-.1-.1-.1-.2-.1l-1.4-.1-1-1.1c-.1-.1-.3-.1-.4 0l-.5.2C9.8 2.3 9.4 2 8.8 2c-1.3 0-2 1.7-2.2 2.5l-1 .3c-.3.1-.3.1-.4.4L4 13.5 11 15l3.6-.8L13.6 4.1ZM10 3.4l-1 .3V3.5c0-.5-.1-.8-.2-1 .5 0 .9.4 1.2.9Z" fill="#95BF47"/></svg>Shopify</span><span class="itile"><svg viewBox="0 0 20 20"><rect x="12" y="3" width="4" height="14" rx="2" fill="#F9AB00"/><rect x="7" y="8" width="4" height="9" rx="2" fill="#E37400"/><circle cx="4.5" cy="15" r="2" fill="#E37400"/></svg>Google Analytics 4</span><span class="itile"><svg viewBox="0 0 20 20"><path d="m10 2 8 8-8 8-8-8 8-8Z" fill="#4285F4"/><path d="m10 6 4 4-4 4-4-4 4-4Z" fill="#fff" opacity=".85"/></svg>Tag Manager</span><span class="itile"><svg viewBox="0 0 20 20"><rect x="2" y="2" width="7" height="7" fill="#F25022"/><rect x="11" y="2" width="7" height="7" fill="#7FBA00"/><rect x="2" y="11" width="7" height="7" fill="#00A4EF"/><rect x="11" y="11" width="7" height="7" fill="#FFB900"/></svg>Microsoft Clarity</span><span class="itile"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#0CCE6B" stroke-width="2"/><path d="m10 10 3.5-3.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>PageSpeed Insights</span><span class="itile"><svg viewBox="0 0 20 20"><path d="M3 12c0-3 1.6-6 3.7-6 1.5 0 2.5 1.4 3.3 3 .8-1.6 1.8-3 3.3-3C15.4 6 17 9 17 12c0 1.6-.8 2.6-1.9 2.6-1.4 0-2.4-1.8-3.4-3.8L10 8.4l-1.7 2.4c-1 2-2 3.8-3.4 3.8C3.8 14.6 3 13.6 3 12Z" fill="none" stroke="#0081FB" stroke-width="1.6"/></svg>Meta Ads</span><span class="itile"><svg viewBox="0 0 20 20"><path d="m7.5 3 6.5 11.3" stroke="#FBBC04" stroke-width="3.4" stroke-linecap="round"/><path d="M7.5 3 2.8 11.2" stroke="#4285F4" stroke-width="3.4" stroke-linecap="round"/><circle cx="4" cy="15" r="2.1" fill="#34A853"/></svg>Google Ads</span></div>
   </div>
 
   <div style="display:flex;flex-direction:column;gap:16px">
     <div class="hero" style="background:#18122E;border-color:rgba(139,107,247,.45)">
       <div class="blob" style="width:360px;height:260px;left:50%;top:-150px;margin-left:-180px;background:rgba(139,107,247,.55)"></div>
       <div style="position:relative;padding:40px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px">
-        <h2 class="h2" style="font-size:34px">Your store, better <span class="grad">every week.</span></h2>
-        <p style="margin:0;font-size:15px;color:#CFCCD9">We keep finding your next barrier, fixing it and measuring the lift. Start with the reasons on your page.</p>
+        <h2 class="h2" style="font-size:34px">A store that gets better <span class="grad">every week.</span></h2>
+        <p style="margin:0;font-size:15px;color:#CFCCD9">TrooCRO keeps finding the next barrier, fixing it and measuring the lift.</p>
         <form class="url" data-lt-form novalidate aria-label="Analyze your site">
           <label for="u2" class="m" style="font-size:15px;color:#A68EFA;padding-left:10px">https://</label>
           <input id="u2" type="text" name="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com" aria-label="Your store link">

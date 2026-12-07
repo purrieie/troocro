@@ -99,6 +99,8 @@
   function begin(url) {
     URL0 = url; PEEK = null; JOB = null; REPORT = null; startP = null; DET = {}; personas = []; personasFor = "";
     QA = { buyers: [], competitors: ["", ""] }; mode = "new";
+    SHOT = null; shotAsk = 0;
+    VIEWP = fetchView(url).then(function (v) { if (v && v.html) warmView(v.html); return v; });
     startQuestions(0);
     post("peek", { url: url }).then(function (p) {
       if (URL0 !== url) return;
@@ -231,15 +233,432 @@
     startAudit().then(function (j) { if (j && j.ok === false) return failed(j.reason || "Could not start the audit."); follow(); });
     scan();
   }
+  /* ---------------- the real page in the phone (ported from the v3 scanner) ----------------
+     A copy of the page from troocro-page-view, drawn in a sandboxed frame WITHOUT scripts (allow-same-origin only, so
+     nothing on the store runs). If the copy is unusable, the page reader's real phone screenshot is shown instead; the
+     drawn wireframe is the last resort. The agents' cursors, boxes and pins sit on the real parts of the page. */
+  var PAGE_VIEW = "https://mrfixorpmhrnkxhqzesn.supabase.co/functions/v1/troocro-page-view";
+  var REDUCED = !!(win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var FF = { on: false };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var VIEWP = null, SHOT = null, shotAsk = 0, RV = null, shotShown = false, pinN = {};
+  function fetchView(url) {
+    if (!win.fetch) return Promise.resolve(null);
+    var ctl = win.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : 0;
+    return fetch(PAGE_VIEW + "?url=" + encodeURIComponent(url), { signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(t); return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+  function cssOk(html) {
+    return String(html || "").replace(/<link\b[^>]*>/gi, function (t) {
+      if (!/\brel\s*=\s*["']?[^"'>]*stylesheet/i.test(t)) return t;
+      return t.replace(/\s(?:crossorigin|integrity)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi, "");
+    });
+  }
+  var LAZY_CSS = "<style>img.lazyload,img.lazyloading,img[class*=lazy i],img[class*=fade i]{opacity:1!important;visibility:visible!important}</style>";
+  function prepView(html) {
+    html = cssOk(html).replace(/<img\b[^>]*>/gi, function (t) {
+      var at = function (n) { var m = t.match(new RegExp("\\s" + n + "\\s*=\\s*([\"'])([^\"']*)\\1", "i")); return m ? m[2] : ""; };
+      var ds = at("data-src") || at("data-lazy-src") || at("data-original"), dss = at("data-srcset"), src = at("src");
+      if (ds && (!src || /^data:|placeholder|blank|spacer/i.test(src))) { t = t.replace(/\ssrc\s*=\s*(["'])[^"']*\1/i, ""); t = t.replace(/^<img/i, '<img src="' + ds.replace(/\{width\}/g, "800") + '"'); }
+      if (dss && !at("srcset")) t = t.replace(/^<img/i, '<img srcset="' + dss.replace(/\{width\}/g, "800") + '"');
+      if (ds) t = /\sclass\s*=\s*["']/i.test(t) ? t.replace(/\sclass\s*=\s*(["'])/i, ' class=$1lazyloaded ') : t.replace(/^<img/i, '<img class="lazyloaded"');
+      return t.replace(/\sloading\s*=\s*(["']?)lazy\1/i, "");
+    });
+    html = html.replace(/(<html\b[^>]*\bclass\s*=\s*["'][^"']*)\bno-js\b/i, "$1js");
+    /* drop any script that slipped through: the frame cannot run it anyway */
+    html = html.replace(/<script\b[\s\S]*?<\/script>/gi, "").replace(/<script\b[^>]*\/?>/gi, "")
+      .replace(/<link\b[^>]*\b(?:modulepreload|prefetch|preconnect|dns-prefetch)\b[^>]*>/gi, "").replace(/<link\b[^>]*\bas\s*=\s*["']?(?:script|fetch|document)\b[^>]*>/gi, "")
+      .replace(/<iframe\b[\s\S]*?<\/iframe>/gi, "").replace(/<(?:video|audio)\b[\s\S]*?<\/(?:video|audio)>/gi, "");
+    var hm = /<\/head>/i.exec(html);
+    return hm ? html.slice(0, hm.index) + LAZY_CSS + html.slice(hm.index) : LAZY_CSS + html;
+  }
+  /* drawn once in a hidden frame while the shopper answers the questions, so the images are cached for the scan */
+  function warmView(html) {
+    try {
+      var fr = doc.createElement("iframe"); fr.setAttribute("sandbox", "allow-same-origin"); fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
+      fr.style.cssText = "position:fixed;left:0;top:0;width:390px;height:844px;border:0;opacity:0;pointer-events:none;z-index:-1";
+      fr.srcdoc = prepView(html); doc.body.appendChild(fr);
+      setTimeout(function () { try { fr.parentNode && fr.parentNode.removeChild(fr); } catch (e) { /* gone */ } }, 30000);
+    } catch (e) { /* only a head start */ }
+  }
+  function onScan() { return !!$("[data-ag-log]") && SH && !SH.finished; }
+  function mountView() {
+    RV = null; shotShown = false; pinN = {};
+    Promise.resolve(VIEWP).then(function (v) {
+      if (!onScan()) return;
+      if (v && v.html) mountReal(v); else shotOnly();
+    });
+  }
+  function phoneBox(view) {
+    var BZ = 11, W = view.clientWidth - 70, H = view.clientHeight, scale;
+    view.style.height = "";
+    if (win.innerWidth < 600) { W = view.clientWidth; scale = Math.min((W - 2 * BZ - 8) / 390, 1); H = Math.round(844 * scale) + 2 * BZ + 12; view.style.height = H + "px"; }
+    else scale = Math.min((H - 2 * BZ - 12) / 844, (W - 2 * BZ - 8) / 390, 1);
+    var sw = Math.round(390 * scale), sh = Math.round(844 * scale);
+    return { BZ: BZ, W: W, H: H, scale: scale, sw: sw, sh: sh, ox: Math.max(0, Math.round((W - sw - 2 * BZ) / 2)) + BZ, oy: Math.max(0, Math.round((H - sh - 2 * BZ) / 2)) + BZ };
+  }
+  function holderFor(b) {
+    var holder = doc.createElement("div"); holder.className = "ag-real is-phone";
+    holder.style.left = (b.ox - b.BZ) + "px"; holder.style.top = (b.oy - b.BZ) + "px"; holder.style.right = "auto"; holder.style.bottom = "auto";
+    holder.style.width = (b.sw + 2 * b.BZ) + "px"; holder.style.height = (b.sh + 2 * b.BZ) + "px";
+    var scr = doc.createElement("div"); scr.className = "ag-screen"; scr.style.width = b.sw + "px"; scr.style.height = b.sh + "px"; holder.appendChild(scr);
+    return { holder: holder, scr: scr };
+  }
+  function mountReal(v) {
+    var view = $(".ag-view"), pg = $("[data-ag-page]"); if (!view || !pg) return;
+    var B = phoneBox(view), hs = holderFor(B), holder = hs.holder;
+    var fr = doc.createElement("iframe");
+    fr.setAttribute("sandbox", "allow-same-origin");
+    fr.setAttribute("title", "Your page, as the agents see it");
+    fr.setAttribute("tabindex", "-1");
+    fr.className = "ag-frame";
+    fr.style.width = "390px"; fr.style.height = Math.ceil(B.sh / B.scale) + "px"; fr.style.transform = "scale(" + B.scale + ")";
+    fr.srcdoc = prepView(v.html);
+    hs.scr.appendChild(fr);
+    view.insertBefore(holder, pg);
+    var done = false;
+    function reject() { holder.remove(); shotOnly(); }
+    function ready() {
+      if (done) return; done = true;
+      if (!onScan()) return;
+      var d, w;
+      try { d = fr.contentDocument; w = fr.contentWindow; } catch (e) { return reject(); }
+      if (!d || !d.body) return reject();
+      $$("img", d).forEach(function (im) {
+        var ds = im.getAttribute("data-src") || im.getAttribute("data-lazy-src") || im.getAttribute("data-original"), dss = im.getAttribute("data-srcset");
+        if (ds && (!im.getAttribute("src") || /data:image|placeholder|blank/i.test(im.getAttribute("src")))) im.setAttribute("src", ds.replace(/\{width\}/g, "800"));
+        if (dss && !im.getAttribute("srcset")) im.setAttribute("srcset", dss.replace(/\{width\}/g, "800"));
+        im.removeAttribute("loading");
+      });
+      /* faded gallery photos are shown, except inside pop-ups, lightboxes, drawers and other overlays */
+      var OVL = /modal|lightbox|popup|pop-up|drawer|overlay|zoom|pswp|quick-?view|(^|[\s_-])lb($|[\s_-])/i;
+      var inOverlay = function (im) {
+        for (var a = im.parentElement; a && a !== d.body; a = a.parentElement) {
+          if (a.getAttribute("aria-hidden") === "true" || a.getAttribute("aria-modal") === "true" || a.getAttribute("role") === "dialog" || a.tagName === "DIALOG") return true;
+          if (OVL.test(String(a.className && a.className.baseVal !== undefined ? a.className.baseVal : a.className || "") + " " + (a.id || ""))) return true;
+          try { if (w.getComputedStyle(a).position === "fixed") return true; } catch (e) { /* keep going */ }
+        }
+        return false;
+      };
+      $$("img", d).forEach(function (im) {
+        try {
+          var r = im.getBoundingClientRect(); if (r.width < 120 || r.top > 2600 || inOverlay(im)) return;
+          for (var a = im, k = 0; a && a !== d.body && k < 7; a = a.parentElement, k++) { var cs = w.getComputedStyle(a); if (cs.opacity === "0") a.style.setProperty("opacity", "1", "important"); if (cs.visibility === "hidden") a.style.setProperty("visibility", "visible", "important"); }
+        } catch (e) { /* skip */ }
+      });
+      /* full-screen covers with next to no text (page-transition covers, loaders) are hidden */
+      $$("body *", d).forEach(function (e) {
+        try {
+          var cs = w.getComputedStyle(e); if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return;
+          var vw = w.innerWidth || 390, vh = w.innerHeight || 844, r = e.getBoundingClientRect(), area = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+          if (area > vw * vh * 0.5 && String(e.innerText || "").replace(/\s+/g, " ").trim().length < 150) e.style.setProperty("display", "none", "important");
+        } catch (err) { /* skip */ }
+      });
+      var t0w = Date.now(), wait = function (go) {
+        var pend = $$("img", d).filter(function (im) { try { var r = im.getBoundingClientRect(); return r.top < 900 && r.bottom > 0 && r.width > 40 && !im.complete; } catch (e) { return false; } });
+        if (!pend.length || Date.now() - t0w > 5000) return go();
+        setTimeout(function () { wait(go); }, 250);
+      };
+      /* a page that fades in looks blank for a moment: a blank first screen is looked at again for up to 3 s */
+      var settled = function (go, tries) {
+        var why = copyBroken(d, w);
+        if (why === "blank" && tries < 6) return setTimeout(function () { settled(go, tries + 1); }, 500);
+        go(why);
+      };
+      wait(function () { setTimeout(function () { settled(function (broken) {
+        if (!onScan()) return;
+        var text = (d.body.innerText || "").replace(/\s+/g, " ").length;
+        var els = findRegions(d, w);
+        var why = broken || (text < 250 ? "short" : !els.title && !els.cta ? "no title or buy button" : "");
+        var cv = $(".ag-canvas"); if (cv) cv.setAttribute("data-copy", why || "ok"); /* why the copy was set aside, for checks */
+        if (why) return reject();
+        RV = { frame: fr, doc: d, win: w, scale: B.scale, els: els, H: B.sh, pins: [], boxes: [], ox: B.ox, oy: B.oy, phone: true, how: "copy" };
+        realShot(holder);
+        holder.classList.add("on"); pg.classList.add("hide");
+        $(".ag-canvas").classList.add("is-real");
+        Object.keys(pinN).forEach(function (k) { pinN[k].remove(); }); pinN = {};
+      }, 0); }, 300); });
+    }
+    fr.addEventListener("load", ready);
+    setTimeout(ready, 6000);
+  }
+  /* the copy drawn without scripts is not the page when it is blank, or when the gallery is stacked in one column */
+  function copyBroken(d, w) {
+    try {
+      var hit = 0, n = 0, x, y, e, t, bg;
+      for (y = 20; y < 844; y += 30) for (x = 15; x < 390; x += 30) {
+        n++; e = d.elementFromPoint(x, y); if (!e) continue; t = String(e.tagName).toUpperCase();
+        if (/^(IMG|SVG|VIDEO|PICTURE|BUTTON|INPUT|CANVAS)$/.test(t)) { hit++; continue; }
+        if ([].some.call(e.childNodes, function (c) { return c.nodeType === 3 && c.textContent.trim().length > 1; })) { hit++; continue; }
+        bg = w.getComputedStyle(e).backgroundImage; if (bg && bg !== "none") hit++;
+      }
+      if (hit / n < 0.08) return "blank";
+      var col = 0;
+      [].forEach.call(d.images, function (im) {
+        var r = im.getBoundingClientRect(); if (r.width < 150) return;
+        var p = im.closest("div,ul,section"); if (!p) return;
+        var tops = [].filter.call(p.querySelectorAll("img"), function (j) { var q = j.getBoundingClientRect(); return q.width >= 150 && Math.abs(q.left - r.left) < 5; })
+          .map(function (j) { return j.getBoundingClientRect().top; }).sort(function (a, b) { return a - b; });
+        var stack = 1; for (var k = 1; k < tops.length; k++) if (tops[k] - tops[k - 1] > 100) stack++;
+        if (stack > col) col = stack;
+      });
+      return col >= 6 ? "stacked" : "";
+    } catch (err) { return ""; }
+  }
+  /* no usable copy: the reader's real phone screenshot on its own (no boxes: positions come from the copy) */
+  function whenShot(fn) { var k = 0; (function look() { if (!onScan()) return; if (SHOT) return fn(SHOT); if (++k < 240) setTimeout(look, 1000); })(); }
+  function shotOnly() {
+    whenShot(function (src) {
+      var view = $(".ag-view"), pg = $("[data-ag-page]");
+      if (RV || shotShown || !view || !pg) return;
+      shotShown = true;
+      var B = phoneBox(view), hs = holderFor(B);
+      var im = new Image(); im.alt = ""; im.className = "ag-shot";
+      im.onload = function () {
+        if (!onScan() || RV) return;
+        hs.scr.appendChild(im); view.insertBefore(hs.holder, pg);
+        setTimeout(function () { hs.holder.classList.add("on"); im.classList.add("on"); pg.classList.add("hide"); $(".ag-canvas").classList.add("is-real", "shot-only"); }, 30);
+      };
+      im.src = src;
+    });
+  }
+  /* the reader's real render (scripts ran, so review stars and offers show) laid over the copy, scrolling with it */
+  function realShot(holder) {
+    whenShot(function (src) {
+      if (!RV || !holder.isConnected) return;
+      var im = new Image(); im.alt = ""; im.className = "ag-shot";
+      im.onload = function () {
+        if (!RV || !holder.isConnected) return;
+        (holder.querySelector(".ag-screen") || holder).appendChild(im); RV.shot = im; placePins();
+        requestAnimationFrame(function () { im.classList.add("on"); });
+      };
+      im.src = src;
+    });
+  }
+  function findRegions(d, w) {
+    var ATC = /add to (cart|bag|basket)|buy (it )?now|add to order|shop now|order now/i;
+    function ok(el, maxTop) {
+      if (!el || !el.getBoundingClientRect) return false;
+      var r = el.getBoundingClientRect(), cs = w.getComputedStyle(el);
+      if (r.width < 24 || r.height < 10 || cs.visibility === "hidden" || cs.display === "none" || +cs.opacity === 0) return false;
+      return maxTop == null || r.top + w.scrollY < maxTop;
+    }
+    function first(sel, test, maxTop) {
+      var L; try { L = d.querySelectorAll(sel); } catch (e) { return null; }
+      for (var i = 0; i < L.length && i < 400; i++) if (ok(L[i], maxTop) && (!test || test(L[i]))) return L[i];
+      return null;
+    }
+    function tx(el) { return (el.innerText || el.value || el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim(); }
+    var R = {};
+    R.nav = first("header") || first("nav") || first("[class*=header]");
+    R.title = first("main h1, h1");
+    R.cta = first("button, input[type=submit], a", function (el) { var t = tx(el); return t.length < 40 && ATC.test(t); }, 2400) || first("form[action*='/cart/add'] [type=submit]") ||
+      first("a[class*=btn], a[class*=button], button", function (el) { var t = tx(el); return t.length > 2 && t.length < 30; }, 1200);
+    R.price = first("[class*=price]", function (el) { var t = tx(el); return /\d/.test(t) && t.length < 90; }, 1800);
+    R.reviews = first("[class*=rating], [class*=review], [class*=stars], [class*=jdgm], [class*=yotpo], [class*=loox], [class*=okendo], [class*=stamped]", null, 1800);
+    R.details = first("variant-radios, variant-selects, fieldset, select[name*=ption], [class*=variant], [class*=swatch], [class*=option]", null, 2000);
+    var TRUSTW = /return|exchange|deliver|ship|cod\b|cash on|genuine|authentic|warrant|secure|guarantee|free|certified|made in|cruelty|dermat/i;
+    R.trust = first("[class*=trust], [class*=usp], [class*=icon-with-text], [class*=guarantee], [class*=delivery], [class*=shipping]", function (el) { var t = tx(el); return t.length > 3 && t.length < 300; }, 2600) ||
+      first("[class*=badge], [class*=benefit], [class*=feature]", function (el) { var t = tx(el); return t.length < 300 && TRUSTW.test(t); }, 2600);
+    R.img = first("main img, img", function (el) { var r = el.getBoundingClientRect(); return r.width > 180 && r.height > 140; }, 1600);
+    R.content = first("[class*=description], .rte, [class*=accordion]", function (el) { return tx(el).length > 40; }) || first("main h2");
+    R.footer = first("footer") || first("[class*=footer]");
+    var fb = { price: "title", reviews: "title", details: "cta", trust: "cta", content: "img", img: "title", nav: "title", title: "cta" };
+    Object.keys(fb).forEach(function (k) { if (!R[k]) R[k] = R[fb[k]] || null; });
+    return R;
+  }
+  function realRect(name) {
+    if (!RV || !RV.els[name]) return null;
+    var b = RV.els[name].getBoundingClientRect(), s = RV.scale, fx = $("[data-ag-fx]"); if (!fx) return null;
+    var W = fx.clientWidth, H = fx.clientHeight;
+    var x = b.left * s + RV.ox, y = b.top * s + RV.oy, w = Math.min(b.width * s, RV.ox + RV.H * 390 / 844 - x), h = Math.min(b.height * s, H * 0.8);
+    var top = RV.oy, bot = RV.oy + RV.H;
+    if (y + h < top + 4 || y > bot - 4) return { x: x, y: -999, w: Math.max(20, w), h: 14, W: W, H: H };
+    if (y < top) { h -= top - y; y = top; } h = Math.min(h, bot - y);
+    return { x: Math.max(0, x), y: y, w: Math.max(20, w), h: Math.max(14, h), W: W, H: H };
+  }
+  /* camera: one smooth scroll at a time; the agent's cursor glides in step with it */
+  var CAM = { q: Promise.resolve(), at: {} };
+  function easeIO(k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
+  function camPlan(name) {
+    if (!RV || !RV.els[name]) return null;
+    var w = RV.win, viewH = RV.H / RV.scale, b = RV.els[name].getBoundingClientRect(), from = w.scrollY;
+    var maxY = Math.max(0, Math.max(RV.doc.documentElement.scrollHeight || 0, RV.doc.body ? RV.doc.body.scrollHeight : 0) - viewH);
+    var inView = b.top > viewH * 0.06 && b.top + Math.min(b.height, viewH * 0.45) < viewH * 0.9;
+    var to = inView ? from : Math.min(maxY, Math.max(0, b.top + from - viewH * 0.26)), dy = Math.abs(to - from) * RV.scale;
+    return { from: from, to: to, dur: REDUCED || dy < 3 ? 0 : Math.round(Math.min(1700, 520 + dy * 0.55)) };
+  }
+  function camRun(pl) {
+    return new Promise(function (res) {
+      if (!pl || !RV) return res();
+      if (!pl.dur) { if (pl.to !== pl.from) RV.win.scrollTo(0, pl.to); placePins(); return res(); }
+      var w = RV.win, t0c = performance.now(), over = false;
+      function fin() { if (over) return; over = true; CAM.cur = null; try { w.scrollTo(0, pl.to); } catch (e) { /* gone */ } placePins(); res(); }
+      CAM.cur = fin;
+      (function stepC(now) {
+        if (over) return;
+        if (!RV) return fin();
+        var k = Math.min(1, (now - t0c) / pl.dur);
+        w.scrollTo(0, pl.from + (pl.to - pl.from) * easeIO(k)); placePins();
+        if (k < 1) win.requestAnimationFrame(stepC); else fin();
+      })(t0c);
+    });
+  }
+  function camTop() {
+    CAM.q = CAM.q.then(function () {
+      if (!RV) return;
+      var from = RV.win.scrollY, dy = from * RV.scale;
+      return camRun({ from: from, to: 0, dur: REDUCED || dy < 3 ? 0 : Math.round(Math.min(1900, 600 + dy * 0.45)) });
+    });
+    return CAM.q;
+  }
+  function placePins() {
+    if (!RV) return;
+    if (RV.shot) RV.shot.style.transform = "translateY(" + (-RV.win.scrollY * RV.scale) + "px)";
+    RV.pins.forEach(function (pp) {
+      var r = realRect(pp.region); if (!r) return;
+      pp.el.style.left = Math.min(r.x + r.w - 10 - pp.slot * 30, RV.ox + RV.H * 390 / 844 - 26 - pp.slot * 30) + "px";
+      pp.el.style.top = (r.y - 9) + "px";
+      pp.el.style.opacity = r.y < -10 || r.y > r.H - 10 ? "0" : "";
+    });
+    RV.boxes = RV.boxes.filter(function (bx) { return bx.el.isConnected; });
+    RV.boxes.forEach(function (bx) { var r = realRect(bx.region); if (r) boxAt(bx.el, r); });
+  }
+  function regionRect(name) {
+    if (RV) return realRect(name);
+    var fx = $("[data-ag-fx]"), el = $('[data-ag-page] [data-r="' + name + '"]');
+    if (!fx || !el || $(".ag-canvas.shot-only")) return null;
+    var a = fx.getBoundingClientRect(), b = el.getBoundingClientRect();
+    return { x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height, W: a.width, H: a.height };
+  }
+  function moveCur(id, x, y) { var c = $('[data-cur="' + id + '"]'); if (c) c.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)"; }
+  function park(id) {
+    var fx = $("[data-ag-fx]"), a = AGI[id]; if (!fx || !a) return;
+    delete CAM.at[id];
+    var c = $('[data-cur="' + id + '"]'); if (c) { c.style.transitionDuration = ""; c.style.transitionTimingFunction = ""; }
+    moveCur(id, fx.clientWidth * a.park[0] - 40, fx.clientHeight * a.park[1] - 8);
+  }
+  function aim(id, r, spot, dur) {
+    var c = $('[data-cur="' + id + '"]');
+    if (c) { c.style.transitionDuration = REDUCED ? "0ms" : Math.max(550, dur || 0) + "ms"; c.style.transitionTimingFunction = dur ? "cubic-bezier(0.65, 0, 0.35, 1)" : ""; }
+    moveCur(id, r.x + r.w * spot[0], r.y + Math.min(r.h * 0.6, 22 + spot[1] * Math.max(0, r.h - 30)));
+  }
+  /* one move at a time: the others wait on the rail while the camera moves */
+  function goTo(id, region) {
+    CAM.q = CAM.q.then(function () {
+      if (!onScan() || !SH || SH.st[id] !== "run") return;
+      var spot = [0.25 + 0.25 * Math.random(), Math.random()];
+      AGENTS.forEach(function (a) { if (a.id !== id && CAM.at[a.id]) park(a.id); });
+      CAM.at[id] = region;
+      if (!RV) { var r0 = regionRect(region); if (r0) aim(id, r0, spot, 0); return sleep(REDUCED ? 0 : 480); }
+      var pl = camPlan(region), r = realRect(region);
+      if (r && pl) { r.y -= (pl.to - pl.from) * RV.scale; aim(id, r, spot, pl.dur); }
+      return camRun(pl).then(function () { var r2 = realRect(region); if (r2) aim(id, r2, spot, 300); return sleep(pl && pl.dur ? 120 : 260); });
+    }).catch(function () {});
+    return CAM.q;
+  }
+  function boxAt(b, r) { b.style.left = (r.x - 3) + "px"; b.style.top = (r.y - 3) + "px"; b.style.width = (r.w + 6) + "px"; b.style.height = (r.h + 6) + "px"; }
+  function clearBoxes() { var fx = $("[data-ag-fx]"); if (!fx) return; $$(".ag-box:not(.out)", fx).forEach(function (o) { o.classList.add("out"); setTimeout(function () { o.remove(); }, 450); }); }
+  function track(b, region) { if (RV) RV.boxes.push({ el: b, region: region }); }
+  var RNAME = { nav: "Header", title: "Product name", img: "Photos", price: "Price", reviews: "Reviews", details: "Options", cta: "Add to cart", trust: "Trust badges", content: "Details and FAQ", footer: "Footer" };
+  function flash(region, label, color) {
+    var r = regionRect(region), fx = $("[data-ag-fx]"); if (!r || !fx) return;
+    clearBoxes();
+    var b = doc.createElement("div"); b.className = "ag-box map"; if (color) b.style.setProperty("--c", color);
+    boxAt(b, r);
+    if (label) b.innerHTML = "<span" + (r.y < 26 ? ' class="in"' : "") + ">" + esc(label) + "</span>";
+    fx.appendChild(b); track(b, region);
+    setTimeout(function () { b.classList.add("out"); }, 1700);
+    setTimeout(function () { b.remove(); }, 2200);
+  }
+  function focusOn(region, color, title, sub) {
+    var r = regionRect(region), fx = $("[data-ag-fx]"); if (!r || !fx) return null;
+    clearBoxes();
+    var b = doc.createElement("div"); b.className = "ag-box focus"; b.style.setProperty("--c", color);
+    boxAt(b, r);
+    b.innerHTML = '<i class="ag-beam"></i><span class="ag-tag' + (r.y < 30 ? " in" : "") + '"><b>' + esc(title) + "</b><em>" + esc(sub || "") + "</em></span>";
+    fx.appendChild(b); track(b, region);
+    return { done: function () { b.classList.add("out"); setTimeout(function () { b.remove(); }, 500); } };
+  }
+  function byPageOrder(list) {
+    return list.map(function (rg, i) { var r = regionRect(rg); return { rg: rg, y: r ? r.y + (RV ? RV.win.scrollY * RV.scale : 0) : 1e6 + i }; })
+      .sort(function (a, b) { return a.y - b.y; }).map(function (x) { return x.rg; });
+  }
+  /* pins come only from what the Lite report shows: fix numbers 1 to 3, a lock for locked fixes, "!" counts for buyer doubts */
+  var LOCK_SVG = '<svg width="9" height="10" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg>';
+  function pin(region, kind, text) {
+    var r = regionRect(region), fx = $("[data-ag-fx]"); if (!r || !fx) return;
+    var key = region + ":" + kind, d = pinN[key], slot = { doubt: 0, lock: 1, fix: 2 }[kind] || 0;
+    if (!d) {
+      d = pinN[key] = doc.createElement("span");
+      d.className = "ag-pin lt-p" + kind; d._n = 0; d._t = [];
+      d.style.left = Math.min(r.x + r.w - 10 - slot * 30, (RV ? RV.ox + RV.H * 390 / 844 - 26 : r.W - 30) - slot * 30) + "px"; d.style.top = Math.max(2, r.y - 9) + "px";
+      fx.appendChild(d);
+      if (RV) RV.pins.push({ el: d, region: region, slot: slot });
+    }
+    d._n++;
+    if (kind === "fix") { d._t.push(text); d.textContent = d._t.join(","); }
+    else if (kind === "lock") d.innerHTML = LOCK_SVG;
+    else d.textContent = "!" + (d._n > 1 ? " " + d._n : "");
+  }
+  /* buyer doubts to a part of the page, from the doubt's own name and question (as the server does for fixes) */
+  function regionOfText(t) {
+    t = String(t || "").toLowerCase();
+    if (/review|rating|star|testimonial|social|endorse|others (say|bought)/.test(t)) return "reviews";
+    if (/deliver|ship|dispatch|pincode|arrive|return|exchange|refund|risk|cod\b|cash on|warrant|guarantee|secure|trust|authentic|genuine|counterfeit|legit|certif|channel|online vs/.test(t)) return "trust";
+    if (/price|mrp|discount|offer|coupon|emi|worth|value|cost|bundle|combo/.test(t)) return "price";
+    if (/size|variant|colou?r|shade|option|swatch|\bfit\b/.test(t)) return "details";
+    if (/photo|image|gallery|video|look like|demo/.test(t)) return "img";
+    return "content";
+  }
+  /* each working agent visits its parts of the page, one move at a time */
+  var TOUR = {
+    reader: { list: ["nav", "title", "img", "price", "cta", "footer"], walk: true },
+    speed: { list: ["img", "cta"], label: function (rg) { return "Timing " + (rg === "img" ? "the photos" : "the buy button"); } },
+    barrier: { list: ["reviews", "trust", "details", "content"], focus: "Looking for buyer doubts" },
+    conv: { list: ["title", "img", "price", "details", "cta", "trust", "reviews", "content"], focus: "Reading the checks" },
+    plan: { list: [], plan: true }
+  };
+  function tour(id) {
+    var T = TOUR[id], k = 0, order = null;
+    (function next() {
+      if (!onScan() || !SH || SH.st[id] !== "run") return;
+      if (T.plan) { if (!REPORT) return setTimeout(next, 800); planPins(); return; }
+      order = order || byPageOrder(T.list);
+      var rg = order[k++ % order.length];
+      goTo(id, rg).then(function () {
+        if (!onScan() || SH.st[id] !== "run") return;
+        var a = AGI[id];
+        if (T.focus) { var f = focusOn(rg, a.c, RNAME[rg] || "Page", T.focus); setTimeout(function () { if (f) f.done(); }, 1500); }
+        else flash(rg, T.label ? T.label(rg) : RNAME[rg], a.c);
+        setTimeout(next, REDUCED ? 600 : 1700);
+      });
+    })();
+  }
+  /* the Planner's pins, once the report is in: numbered fixes, locked fixes, buyer doubts */
+  function planPins() {
+    if (!REPORT || SH.pinned) return;
+    SH.pinned = true; SH.pinnedAt = Date.now() + 1e9;
+    var cu = (REPORT.pillars || {}).customer || {};
+    (cu.missing || []).forEach(function (x) { pin(regionOfText(x.name + " " + x.question), "doubt"); });
+    (REPORT.locked_regions || []).forEach(function (rg) { if (RNAME[rg]) pin(rg, "lock"); });
+    var fx = REPORT.changes || [], seq = Promise.resolve();
+    fx.forEach(function (c, i) {
+      var rg = RNAME[c.region] ? c.region : regionOfText(c.title + " " + c.change);
+      seq = seq.then(function () { return goTo("plan", rg); }).then(function () { if (!onScan()) return; pin(rg, "fix", String(i + 1)); flash(rg, "Fix " + (i + 1), AGI.plan.c); return sleep(REDUCED ? 100 : 700); });
+    });
+    seq.then(function () { if (SH) SH.pinnedAt = Date.now(); });
+  }
   /* ---------------- the scan screen: TrooCRO agents at work (the v3 analyzer's screen) ----------------
      Only the overall steps show, never the checks, counts or engine data. The server's progress sets where each agent
      may get to; the screen moves them on one at a time, so a fast (cached) audit still reads as work being done. */
   var AGENTS = [
-    { id: "reader", name: "Reader", role: "Opens and maps your page", c: "#CBBEFD", run: "Opening your page like a shopper on a phone", done: "Opened your page on a phone" },
-    { id: "speed", name: "Speed", role: "Times your page on a phone", c: "#E5A93D", run: "Timing how fast it loads on a phone", done: "Checked for speed" },
-    { id: "barrier", name: "Barriers", role: "Tags what stops buyers", c: "#EF6B57", run: "Reading reviews and what buyers worry about", done: "Checked for buyer barriers" },
-    { id: "conv", name: "Conversion", role: "Runs the conversion checks", c: "#8B6BF7", run: "Checking the page for your category", done: "Checked the page for your category" },
-    { id: "plan", name: "Planner", role: "Ranks what to fix first", c: "#F4F3F8", run: "Ranking fixes and marking them on your screens", done: "Ranked your fixes and marked them on your screens" }
+    { id: "reader", name: "Reader", role: "Opens and maps your page", c: "#CBBEFD", park: [0.93, 0.14], run: "Opening your page like a shopper on a phone", done: "Opened your page on a phone" },
+    { id: "speed", name: "Speed", role: "Times your page on a phone", c: "#E5A93D", park: [0.93, 0.3], run: "Timing how fast it loads on a phone", done: "Checked for speed" },
+    { id: "barrier", name: "Barriers", role: "Tags what stops buyers", c: "#EF6B57", park: [0.93, 0.46], run: "Reading reviews and what buyers worry about", done: "Checked for buyer barriers" },
+    { id: "conv", name: "Conversion", role: "Runs the conversion checks", c: "#8B6BF7", park: [0.93, 0.62], run: "Checking the page for your category", done: "Checked the page for your category" },
+    { id: "plan", name: "Planner", role: "Ranks what to fix first", c: "#F4F3F8", park: [0.93, 0.78], run: "Ranking fixes and marking them on your screens", done: "Ranked your fixes and marked them on your screens" }
   ];
   var AGI = {}; AGENTS.forEach(function (a) { AGI[a.id] = a; });
   var MIN_RUN = 7000, GAP = 2600;
@@ -257,7 +676,7 @@
     var pr = (PEEK && PEEK.product) || {}, host = hostOf(URL0) || "your page";
     main.innerHTML = '<section data-panel="scan" aria-labelledby="an-scan-title"><div class="wrap ag ag2"><div class="ag-v2">' +
       '<div class="ag-phonecard an-spot an-glow"><div class="ag-canvas is-phone" data-ag-canvas><div class="bbar"><i></i><i></i><i></i><span class="url">' + esc(URL0.replace(/^https?:\/\/(www\.)?/, "") || host) + '</span><span class="ag-livepill"><b></b>Live</span></div>' +
-      '<div class="ag-view"><div class="ag-page is-pdp" data-lt-page>' + pagePic(pr.title, pr.price, host, pr.image) + '</div><div class="ag-sweep on" data-ag-sweep aria-hidden="true"></div>' +
+      '<div class="ag-view"><div class="ag-page is-pdp" data-ag-page data-lt-page>' + pagePic(pr.title, pr.price, host, pr.image) + '</div><div class="ag-sweep on" data-ag-sweep aria-hidden="true"></div>' +
       '<div class="ag-fx" data-ag-fx aria-hidden="true">' + AGENTS.map(function (a) { return '<div class="ag-cur" data-cur="' + a.id + '" style="--c:' + a.c + '"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 1.5 14 7.2 8.6 8.6 6.6 14Z" fill="var(--c)" stroke="#0A0A0C" stroke-width="1.2" stroke-linejoin="round"/></svg><span>' + esc(a.name) + "</span></div>"; }).join("") + "</div>" +
       '<div class="ag-done" data-s-done hidden><div><span class="an-label">Your report is ready</span><p class="ag-done-v">Opening your report…</p></div></div></div></div>' +
       '<div class="ag-nowcheck" data-ag-nowcheck hidden><div><span>Now checking</span><b data-ag-nc-t></b></div><em data-ag-nc-a></em></div></div>' +
@@ -275,8 +694,8 @@
     tickT = setInterval(function () { var e = $("[data-s-time]"); if (!e) return clearInterval(tickT); e.textContent = fmt((Date.now() - t0) / 1000) + " elapsed"; }, 500);
     logLine(AGI.reader, "Started reading your page", "", true);
     clearInterval(showT); showT = setInterval(step, 500);
-    clearInterval(curT); curT = setInterval(moveCursors, 1800);
-    step();
+    clearInterval(curT); CAM = { q: Promise.resolve(), at: {} };
+    step(); mountView(); setTimeout(function () { AGENTS.forEach(function (a) { if (SH && SH.st[a.id] !== "run") park(a.id); }); }, 50);
   }
   /* where the server says each agent may be */
   function target(j) {
@@ -295,7 +714,7 @@
     var mayRun = function (id) { return id === "reader" || id === "speed" || (id === "plan" ? S.barrier === "done" && S.conv === "done" : S.reader === "done"); };
     AGENTS.forEach(function (a) { if (!S[a.id] && T[a.id] && mayRun(a.id)) setAg(a.id, "run"); });
     if (now - SH.lastDone >= GAP) {
-      var next = AGENTS.filter(function (a) { return S[a.id] === "run" && T[a.id] === "done" && now - SH.at[a.id] >= MIN_RUN; })[0];
+      var next = AGENTS.filter(function (a) { return S[a.id] === "run" && T[a.id] === "done" && now - SH.at[a.id] >= MIN_RUN && (a.id !== "plan" || (SH.pinned && now - SH.pinnedAt >= 2500)); })[0];
       if (next) { setAg(next.id, "done"); SH.lastDone = now; }
     }
     if (SH.done && AGENTS.every(function (a) { return S[a.id] === "done"; }) && !SH.finished) {
@@ -303,8 +722,7 @@
       var s = $("[data-s-status]"); if (s) { s.textContent = "Done"; s.classList.remove("live"); }
       var sw = $("[data-ag-sweep]"); if (sw) sw.classList.remove("on");
       var nc = $("[data-ag-nowcheck]"); if (nc) nc.hidden = true;
-      var d = $("[data-s-done]"); if (d) d.hidden = false;
-      setTimeout(function () { if (REPORT && $("[data-s-done]")) show("cro"); }, 1600);
+      camTop().then(function () { var d = $("[data-s-done]"); if (d) d.hidden = false; setTimeout(function () { if (REPORT && $("[data-s-done]")) show("cro"); }, 1600); });
     }
   }
   function setAg(id, st) {
@@ -315,10 +733,11 @@
     $("[data-ag-s]", row).textContent = st === "run" ? a.run : a.done;
     $("[data-ag-pb]", row).style.width = st === "done" ? "100%" : "45%";
     var cur = $('[data-cur="' + id + '"]'); if (cur) cur.classList.toggle("on", st === "run");
+    if (st === "run") setTimeout(function () { tour(id); }, 200); else park(id);
     if (st === "done") {
       var sub = "";
       if (id === "reader" && SH.page && SH.page.browser) sub = "Every collapsed section opened" + (SH.page.postcode ? ", delivery checked for " + SH.page.postcode : "");
-      if (id === "conv") a = { id: a.id, name: a.name, c: a.c, done: "Checked the page for " + catNow() };
+      if (id === "conv") a = { id: a.id, name: a.name, c: a.c, done: "Checked the page for " + (catNow() !== "Other" ? catNow() : REPORT && REPORT.product && REPORT.product.category && REPORT.product.category !== "Other" ? REPORT.product.category : "your category") };
       logLine(a, a.done, sub);
     } else if (id === "plan") logLine(a, "Ranking your fixes", "", true);
     var done = AGENTS.filter(function (x) { return S[x.id] === "done"; }).length, run = AGENTS.filter(function (x) { return S[x.id] === "run"; });
@@ -329,20 +748,6 @@
     var nowEl = $("[data-ag-now]"); if (nowEl) { nowEl.innerHTML = run.slice(0, 3).map(function (x) { return '<div style="--c:' + x.c + '"><b>' + esc(x.name) + "</b><span>" + esc(x.run) + "</span></div>"; }).join(""); nowEl.hidden = !run.length; }
     var nc = $("[data-ag-nowcheck]"), last = run[run.length - 1];
     if (nc) { nc.hidden = !last; if (last) { $("[data-ag-nc-t]", nc).textContent = last.run; var w = $("[data-ag-nc-a]", nc); w.textContent = last.name; w.style.color = last.c; } }
-    moveCursors();
-  }
-  /* the working agents' cursors move over the parts of the page they are looking at */
-  var SPOTS = { reader: ["nav", "title", "img", "content", "footer"], speed: ["img", "nav", "content"], barrier: ["reviews", "trust", "details", "content"], conv: ["price", "cta", "title", "trust", "details"], plan: ["cta", "price", "title", "reviews"] };
-  function moveCursors() {
-    var view = $(".ag-view"); if (!view || !SH) return;
-    var vr = view.getBoundingClientRect();
-    AGENTS.forEach(function (a) {
-      var cur = $('[data-cur="' + a.id + '"]'); if (!cur || SH.st[a.id] !== "run") return;
-      var list = SPOTS[a.id], el = $('[data-lt-page] [data-r="' + list[Math.floor(Math.random() * list.length)] + '"]'); if (!el) return;
-      var r = el.getBoundingClientRect();
-      var x = r.left - vr.left + r.width * (0.2 + Math.random() * 0.6), y = r.top - vr.top + r.height * (0.2 + Math.random() * 0.6);
-      cur.style.transform = "translate(" + Math.round(Math.max(4, Math.min(vr.width - 60, x))) + "px," + Math.round(Math.max(4, Math.min(vr.height - 30, y))) + "px)";
-    });
   }
   function logLine(a, text, extra, info) {
     var list = $("[data-ag-log]"); if (!list) return;
@@ -362,7 +767,8 @@
     var misses = 0;
     var tick = function () {
       if (!JOB) return (timer = setTimeout(tick, 1500));
-      post("job", { job: JOB, answers: answers() }).then(function (j) {
+      post("job", { job: JOB, answers: answers(), shot: !SHOT && shotAsk < 4 && SH && SH.st.reader ? 1 : 0 }).then(function (j) {
+        if (j && j.shot && /^data:image\//.test(j.shot)) SHOT = j.shot; else if (j && j.page && SH && SH.st.reader) shotAsk++;
         if (!j.ok) {
           if (j.missing || ++misses > 5) return failed(j.reason || "That audit was not found. Run the page again.");
           return (timer = setTimeout(tick, 5000));
@@ -425,6 +831,7 @@
     JOB = a[1]; startP = Promise.resolve({ ok: true, job: JOB });
     var saved = store.get("job:" + JOB) || {};
     URL0 = saved.url || ""; if (saved.qa) QA = saved.qa; if (saved.det) DET = saved.det;
+    VIEWP = URL0 ? fetchView(URL0) : null;
     scan(); follow(true);
   } else { doc.body.setAttribute("data-an-view", "start"); bindStart(); }
 })();

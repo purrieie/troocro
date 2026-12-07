@@ -1,0 +1,21 @@
+/* Shared colour helpers and the "read it from your own browser" styles. The report itself is styled in report.css (rx-*). */
+.t-ok { color: var(--green); } .t-mid { color: var(--amber); } .t-bad { color: var(--red); } .t-none { color: var(--muted); }
+
+.d { flex: 0 0 8px; height: 8px; border-radius: 50%; margin-top: 6px; } .d.bad { background: var(--red); } .d.mid { background: var(--amber); } .d.ok { background: var(--green); }
+
+/* read from the shopper's own browser (bookmarklet) */
+.an-capture { margin: 14px auto 0; max-width: 560px; text-align: left; font-size: 14px; color: var(--text-2); }
+.an-capture summary { cursor: pointer; color: var(--text-1, #fff); list-style: none; text-align: center; text-decoration: underline; text-decoration-color: rgba(255,255,255,.3); text-underline-offset: 3px; }
+.an-capture summary::-webkit-details-marker { display: none; }
+.an-capture ol { margin: 12px 0 6px 18px; padding: 0; line-height: 1.7; }
+.an-capture li .btn { margin-left: 6px; cursor: grab; }
+.an-capnote { margin: 6px 0 0; font-size: 13px; opacity: .8; }
+.an-capturing { margin: 14px auto 0; max-width: 560px; }
+
+.s-bad { background: var(--red); } .s-mid { background: var(--amber); } .s-low { background: #B9B9C6; }
+
+.s-ok { background: var(--green); }
+
+.g-ok .val { stroke: var(--green); } .g-mid .val { stroke: var(--amber); } .g-bad .val { stroke: var(--red); }
+
+ .z-ok { background: var(--green); } .z-mid { background: var(--amber); } .z-bad { background: var(--red); }

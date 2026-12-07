@@ -3,23 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TrooCRO Lite: UI preview</title>
+<title>TrooCRO Lite: UI preview (full report)</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Paste a product page and see what to fix first, the questions it leaves open and what reviewers ask. Free, about 3 minutes.">
 <meta name="theme-color" content="#0A0A0C">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src https://mrfixorpmhrnkxhqzesn.supabase.co; base-uri 'self'; form-action 'none'">
 <link rel="icon" type="image/svg+xml" href="assets/logos/troopod-mark-favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/troocro.css?v=1">
-<link rel="stylesheet" href="assets/css/lite.css?v=1">
+<link rel="stylesheet" href="assets/css/analyze.css?v=1">
+<link rel="stylesheet" href="assets/css/audit.css?v=1">
+<link rel="stylesheet" href="assets/css/report.css?v=1">
+<link rel="stylesheet" href="assets/css/preview.css?v=2">
 <script src="assets/js/site.js?v=1" defer></script>
-<script src="assets/js/mock-data.js?v=1" defer></script>
-<script src="assets/js/lite.js?v=1" defer></script>
+<script src="assets/js/audit-ui.js?v=1" defer></script>
+<script src="assets/js/full-report.js?v=1" defer></script>
+<script src="assets/js/preview-full.js?v=1" defer></script>
 <script src="assets/js/preview.js?v=1" defer></script>
-<link rel="stylesheet" href="assets/css/preview.css?v=1">
 </head>
 <body class="an-app lt-app">
 <svg width="0" height="0" class="lt-sprite" aria-hidden="true">
@@ -115,41 +117,8 @@
   <div class="btn-row"><a class="btn btn-primary" href="./">Analyze your site</a><a class="btn btn-ghost" href="https://troopod.io/troocro/contact.html">Book a demo</a></div>
 </div>
 
-<main id="top" class="lt-page">
-  <section data-panel="start" aria-labelledby="lt-title">
-    <div class="lt-hero">
-      <canvas class="hero-canvas" aria-hidden="true"></canvas>
-      <div class="wrap">
-        <span class="eyebrow">Free page audit</span>
-        <h1 class="h1" id="lt-title" data-burst>Every lost sale has a reason. <span class="hl">See yours.</span></h1>
-        <p class="lead">Paste a product page. TrooCRO reads it like a shopper on a phone and shows what to fix first, the questions it leaves open and what reviewers keep asking. About 3 minutes.</p>
-        <form class="lt-form" data-lt-form novalidate>
-          <span class="prefix">https://</span>
-          <label class="sr-only" for="lt-url">Product page link</label>
-          <input id="lt-url" name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com/products/...">
-          <button type="submit">Audit my page</button>
-        </form>
-        <div class="lt-err" data-lt-err role="alert" hidden></div>
-        <div class="lt-hint">One product page link. No login, nothing to install.</div>
-      </div>
-    </div>
-    <div class="an-proof">
-      <div class="label">Building revenue for <b>50+ D2C brands</b></div>
-      <div class="marquee" aria-label="Brands we work with"><div class="marquee-track"><img src="assets/logos/titan.png" class="tall" alt="Titan"><img src="assets/logos/mia-by-tanishq.png" class="tall" alt="Mia by Tanishq"><img src="assets/logos/durex.png" alt="Durex"><img src="assets/logos/bombay-shaving-company.png" class="tall" alt="Bombay Shaving Company"><img src="assets/logos/wellbeing-nutrition.png" class="tall" alt="Wellbeing Nutrition"><img src="assets/logos/essor.png" alt="ESSOR Group"><img src="assets/logos/damensch.png" alt="Damensch"><img src="assets/logos/homelane.png" alt="HomeLane"> <img src="assets/logos/titan.png" class="tall" alt="" aria-hidden="true"><img src="assets/logos/mia-by-tanishq.png" class="tall" alt="" aria-hidden="true"><img src="assets/logos/durex.png" alt="" aria-hidden="true"><img src="assets/logos/bombay-shaving-company.png" class="tall" alt="" aria-hidden="true"><img src="assets/logos/wellbeing-nutrition.png" class="tall" alt="" aria-hidden="true"><img src="assets/logos/essor.png" alt="" aria-hidden="true"><img src="assets/logos/damensch.png" alt="" aria-hidden="true"><img src="assets/logos/homelane.png" alt="" aria-hidden="true"></div></div>
-    </div>
-  </section>
-  <section data-panel="scan" hidden aria-live="polite">
-    <div class="wrap lt-scan">
-      <span class="eyebrow">Auditing</span>
-      <h2>Reading your page</h2>
-      <div class="lt-url" data-lt-url></div>
-      <ol class="lt-steps" data-lt-steps></ol>
-      <div class="lt-time">Elapsed <span data-lt-time>0:00</span>. You can close this tab and reopen this link later; the audit keeps running.</div>
-    </div>
-  </section>
-  <section data-panel="report" hidden>
-    <div class="wrap lt-report" data-lt-report></div>
-  </section>
+<main id="top" class="an-page">
+  <section data-panel="report" aria-label="Your report"><div data-report></div></section>
 </main>
 <footer class="site-footer">
   <div class="wrap">

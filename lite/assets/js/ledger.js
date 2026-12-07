@@ -181,7 +181,10 @@
     var dq = function (arr, kind) { return (Array.isArray(arr) ? arr : []).map(function (x) { return '<li class="' + kind + '"><i></i><div><b>' + esc(x.question) + "</b><span>" + esc(x.name || "") + "</span></div></li>"; }).join(""); };
     h += '<section class="lr-sec" id="lr-doubts"><div class="lr-sh"><h2>Buyer doubts</h2></div><p class="lr-sub">' + MISS + " questions the page doesn’t answer yet. " + PART + ' more are answered only in part.</p><ul class="lr-doubts">' + dq(CU.missing, "m") + '</ul><ul class="lr-doubts" data-part hidden>' + dq(CU.partial, "p") + '</ul>' + (PART ? '<button type="button" class="lr-link" data-showpart>Show ' + PART + " answered in part</button>" : "") + "</section>";
     var W = (R.buyers || {}).worries || [];
-    if (W.length) h += '<section class="lr-sec"><div class="lr-sh"><h2>Reviewers ask</h2></div><p class="lr-sub">The questions that come up most in the product’s own reviews.</p><ul class="lr-asks2">' + W.slice(0, 6).map(function (w) { return "<li><p>\u201C" + esc(w.worry) + "\u201D</p><span>" + w.mentions + (w.mentions === 1 ? " review" : " reviews") + "</span></li>"; }).join("") + "</ul></section>";
+    var RB = R.buyers || {}, rvn = RB.reviews_read, rvt = RB.reviews_total;
+    var rvLine = rvn ? "We read " + rvn + (rvt && rvt > rvn ? " of " + rvt : "") + " reviews. These are the doubts they raise, most mentioned first." : "Doubts raised in the product’s own reviews, most mentioned first.";
+    W = W.slice().sort(function (a, b) { return (b.mentions || 0) - (a.mentions || 0); });
+    if (W.length) h += '<section class="lr-sec"><div class="lr-sh"><h2>Reviewers ask</h2></div><p class="lr-sub">' + esc(rvLine) + '</p><ul class="lr-asks2">' + W.slice(0, 6).map(function (w) { return "<li><p>\u201C" + esc(w.worry) + "\u201D</p><span>" + w.mentions + (w.mentions === 1 ? " review" : " reviews") + "</span></li>"; }).join("") + "</ul></section>";
     h += "</div></div>";
     return h + cta('<button type="button" class="lr-btn ghost" data-again>Audit another page</button>');
   }

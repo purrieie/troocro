@@ -256,3 +256,16 @@ body[data-view="report"] .announce, body[data-view="report"] .nav-pill.main, bod
 .lr-stats span { white-space: nowrap; }
 @media (max-width: 900px) { .lr { padding-top: 90px; } }
 .lr-ticks span { white-space: nowrap; }
+/* brand logo beside the title, product photo beside the CRO headline */
+.lr-titlerow h1 { display: flex; align-items: center; gap: 14px; }
+.lr-logo { flex: none; display: inline-flex; align-items: center; height: 40px; padding: 6px 10px; background: #fff; border-radius: 10px; }
+.lr-logo img { height: 100%; width: auto; max-width: 140px; object-fit: contain; display: block; }
+.lr-hero { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 28px; align-items: start; }
+.lr-heroimg { display: block; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); background: #fff; aspect-ratio: 1 / 1; }
+.lr-heroimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 900px) {
+  .lr-logo { height: 32px; padding: 5px 8px; }
+  .lr-hero { grid-template-columns: minmax(0, 1fr) 96px; gap: 14px; }
+  .lr-hero .lr-h { font-size: 30px; }
+}
+@media (max-width: 900px) { .lr { padding-top: 112px; } } .lr-stats .d { font-size: 12px; line-height: inherit; }

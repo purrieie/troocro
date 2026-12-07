@@ -72,7 +72,7 @@
   function head(tab) {
     var meta = ["Page audit", P.brand, price ? money(price) : "", P.category, "Goal: " + String((R.header || {}).goal || "conversion").toLowerCase(), "Device: " + String((R.header || {}).device || "phone").toLowerCase()].filter(Boolean).join("  ·  ");
     var t = function (id, label, val, cls) { return '<button type="button" class="lr-tab' + (tab === id ? " on" : "") + '" data-tab="' + id + '">' + label + ' <em class="' + cls + '">' + val + "</em></button>"; };
-    return '<header class="lr-head"><div class="lr-meta">' + esc(meta) + '</div><div class="lr-titlerow"><h1>' + esc(P.title || "Your product page") + '</h1><span class="lr-note">Three separate reads, no combined score</span></div>' +
+    return '<header class="lr-head"><div class="lr-meta">' + esc(meta) + '</div><div class="lr-titlerow"><h1>' + (P.logo ? '<span class="lr-logo"><img src="' + esc(P.logo) + '" alt="' + esc(P.brand || "Brand") + '" loading="lazy"></span>' : "") + "<span>" + esc(P.title || "Your product page") + '</span></h1><span class="lr-note">Three separate reads, no combined score</span></div>' +
       '<nav class="lr-tabs" aria-label="Report reads">' + t("cro", "CRO", MISS + " doubts", "r") + t("design", "Design", (UI.average != null ? UI.average + " / 5" : "–"), tone(UI.average)) + t("speed", "Speed", (SP.score != null ? SP.score + " / 100" : "–"), speedTone(SP.score)) + "</nav></header>";
   }
   function otherReads(tab) {
@@ -147,8 +147,10 @@
     var who = ((R.buyers || {}).personas || [])[0] || null, reviewsNote = String((R.header || {}).buyers || "").replace(/^Buyer types:\s*/i, "");
     var sub = ["Every one is a reason a shopper leaves without buying.", MISS ? MISS + " buyer questions left unanswered, " + PART + " answered only in part" + (POOR.length ? ", " + POOR.length + " speed problem." : ".") : ""].join(" ");
     var h = '<div class="lr-cols"><div class="lr-main">';
+    h += '<div class="lr-hero"><div>';
     h += '<span class="lr-eye r">Needs attention</span><h2 class="lr-h">You’re <em class="r">failing ' + FAIL + " conversion signals</em> on this page.</h2><p class=\"lr-lead\">" + esc(sub) + "</p>";
     h += '<p class="lr-stats"><span>' + FAIL + "/" + JUDGED + " signals failing</span><span>CRO " + MISS + " doubts</span>" + (UI.average != null ? "<span>Design " + UI.average + "/5</span>" : "") + (SP.score != null ? "<span>Speed " + SP.score + "/100</span>" : "") + '<span class="d">' + (COV.checks || JUDGED) + " signals checked</span></p>";
+    h += "</div>" + (/^https:\/\//.test(P.image || "") ? '<a class="lr-heroimg" href="' + esc(P.url || "#") + '" target="_blank" rel="noopener nofollow" aria-label="Open the product page"><img src="' + esc(P.image) + '" alt="' + esc(P.title || "") + '" loading="lazy"></a>' : "") + "</div>";
     if (M) {
       var basis = M.revSrc === "you" ? "From the monthly revenue you gave." : "About " + M.vis.toLocaleString("en-IN") + " visitors × " + M.cvr + "% conversion (the " + esc(M.cat) + " benchmark) × " + money(M.aov) + " order value.";
       h += '<section class="lr-ledger"><div class="lr-lhead"><span class="lr-k">Summary</span><span>What this page is costing you, and what we can win back</span></div>' +

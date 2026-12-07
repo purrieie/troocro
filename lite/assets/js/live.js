@@ -44,19 +44,17 @@
     { id: "category", title: "What do you sell?", sub: "It picks the checks for your category and the benchmark we compare you with.", cols: 3, opts: CATS.map(function (c) { return [c, c]; }).concat([["Other", "Others: fintech, healthtech, agencies, services"]]) },
     { id: "revenue", title: "What's your store's monthly revenue?", sub: "A rough range is fine. It turns your report into what this page is costing you in rupees.", cols: 2, opts: [["300000", "Under ₹5 lakh"], ["1250000", "₹5 lakh to ₹20 lakh"], ["6000000", "₹20 lakh to ₹1 crore"], ["30000000", "₹1 crore to ₹5 crore"], ["75000000", "Over ₹5 crore"], ["", "Not sure"]] },
     { id: "aovBand", title: "What's a typical order worth?", sub: "Stores at different price points convert very differently.", cols: 2, opts: [["< ₹500", "Under ₹500"], ["₹500–₹2,000", "₹500 to ₹2,000"], ["₹2,000–₹5,000", "₹2,000 to ₹5,000"], ["₹5,000+", "Over ₹5,000"]] },
-    { id: "goal", title: "What matters most right now?", sub: "Your first fixes are ordered around it.", cols: 1, opts: [["conversion", "More orders from the same traffic"], ["aov", "Bigger baskets"], ["ads", "Better return on ad spend"], ["speed", "A faster store"], ["ai", "Showing up in AI answers"], ["repeat", "More repeat buyers"]] },
     { id: "device", title: "Where do most shoppers buy?", sub: "We read the page phone first unless you say otherwise.", cols: 2, opts: [["Phone", "Phone"], ["Desktop", "Desktop"], ["Both", "Both"], ["Not sure", "Not sure"]] },
-    { id: "traffic", title: "Where do most visitors come from?", sub: "Visitors from paid ads need more convincing, so their doubts rank higher.", cols: 2, opts: [["paid", "Mostly paid ads (Meta, Google)"], ["search", "Mostly Google search"], ["social", "Mostly Instagram or influencers"], ["email", "Mostly email or WhatsApp"], ["direct", "Mostly direct"], ["unsure", "A mix, or not sure"]] },
-    { id: "visitors", title: "How many people visit this page a month?", sub: "A rough guess is fine.", cols: 1, opts: [["5000", "Under 10,000"], ["30000", "10,000 to 50,000"], ["120000", "50,000 to 2 lakh"], ["300000", "Over 2 lakh"], ["", "Not sure"]] },
     { id: "buyers", title: "Who mainly buys this?", sub: "Pick up to two, or Not sure. Their doubts decide which changes come first.", cols: 1, multi: 2, opts: [] },
     { id: "competitors", title: "Who do shoppers compare you with?", sub: "Optional. Add up to two sites, or let us find them for you.", type: "comp" }
   ];
-  var BUYERS = 7;
+  var Q = function (id) { return QS.filter(function (q) { return q.id === id; })[0]; }, idx = function (id) { return QS.indexOf(Q(id)); };
+  var BUYERS = idx("buyers");
   var DEF = { goal: "conversion", device: "Phone", traffic: "unsure" };
   var QA = { buyers: [], competitors: ["", ""] }, qi = 0, advT = 0, mode = "new";
   var cur = function (q) { return QA[q.id] !== undefined ? QA[q.id] : DET[q.id] || DEF[q.id]; };
-  var catNow = function () { return cur(QS[0]) || "Other"; };
-  var answers = function () { return { category: catNow(), revenue: QA.revenue || "", visitors: QA.visitors || "", aovBand: cur(QS[2]) || "" }; };
+  var catNow = function () { return cur(Q("category")) || "Other"; };
+  var answers = function () { return { category: catNow(), revenue: QA.revenue || "", visitors: "", aovBand: cur(Q("aovBand")) || "" }; };
 
   /* ---------------- start: the landing page (desktop and phone designs, each in its own shadow root) ---------------- */
   function roots() { return $$("[data-lp]").map(function (h) { return h.shadowRoot; }).filter(Boolean); }
@@ -108,7 +106,7 @@
       PEEK = p; if (p.url) URL0 = p.url;
       DET = { category: CATS.indexOf(p.category) >= 0 || p.category === "Other" ? p.category : null, aovBand: bandOf(p.product && p.product.price) };
       paintLive();
-      if (doc.body.getAttribute("data-an-view") === "questions" && (qi === 0 || qi === 2)) renderQ(qi);
+      if (doc.body.getAttribute("data-an-view") === "questions" && (qi === idx("category") || qi === idx("aovBand"))) renderQ(qi);
       loadPersonas();
     });
   }
@@ -127,7 +125,7 @@
   /* the audit starts once the answers it needs are in (after "Who buys"); the rest only changes the money */
   function startAudit() {
     if (startP) return startP;
-    var body = { url: URL0, category: catNow(), device: cur(QS[4]) === "Not sure" ? "Phone" : cur(QS[4]), goal: cur(QS[3]), traffic: cur(QS[5]), personas: QA.buyers.slice(0, 2) };
+    var body = { url: URL0, category: catNow(), device: cur(Q("device")) === "Not sure" ? "Phone" : cur(Q("device")), goal: DEF.goal, traffic: DEF.traffic, personas: QA.buyers.slice(0, 2) };
     startP = post("start", body).then(function (j) {
       if (!j.ok) { startP = null; return j; }
       JOB = j.job; store.set("job:" + JOB, { url: URL0, qa: QA, det: DET });

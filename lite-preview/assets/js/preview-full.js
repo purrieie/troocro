@@ -78,6 +78,35 @@
     return h + "</section>";
   }
 
+
+  /* ---------- Fix first on the phone: each fix shown on a crop of the phone screenshot ----------
+     Preview: the boxes below were placed by hand on the saved screenshots. In the live Lite the engine places them. */
+  var LOCS = window.LT_LOCS || {};
+  function shot(i, loc, shots) {
+    var src = shots[loc.image]; if (!src) return "";
+    var b = loc.box, top = b[0] / 10, left = b[1] / 10, h = (b[2] - b[0]) / 10, w = (b[3] - b[1]) / 10;
+    var mid = (b[0] + b[2]) / 2000, win = 0.5; /* show about half the screen height, centred on the box */
+    var y0 = Math.max(0, Math.min(1 - win, mid - win / 2));
+    var add = loc.kind === "add";
+    return '<figure class="ls-fig' + (add ? " add" : "") + '"><div class="ls-crop" style="--ratio:' + (win * 844 / 390).toFixed(4) + '"><div class="ls-img" style="transform:translateY(' + (-y0 * 100).toFixed(2) + '%)">' +
+      '<img src="' + src + '" alt="" loading="lazy"><span class="ls-box" style="top:' + top + "%;left:" + left + "%;width:" + w + "%;height:" + h + '%"><i>' + (add ? "Add it here" : String(i + 1)) + "</i></span></div></div>" +
+      "<figcaption>On your page · phone screen " + (loc.image + 1) + "</figcaption></figure>";
+  }
+  function annotateFixes(root) {
+    var shots = ((R.annotations || {}).images) || [];
+    if (!shots.length) return;
+    $$(".rv-fix", root).forEach(function (a, i) {
+      var loc = LOCS[i + 1]; if (!loc || a.querySelector(".ls-fig")) return;
+      var fm = a.querySelector(".rv-fm"), pair = a.querySelector(".rv-pair"), meta = a.querySelector(".rv-meta2");
+      if (!fm || !pair) return;
+      var body = doc.createElement("div"); body.className = "ls-fixbody";
+      body.innerHTML = shot(i, loc, shots);
+      var txt = doc.createElement("div"); txt.className = "ls-fixtxt";
+      txt.appendChild(pair); if (meta) txt.appendChild(meta);
+      body.appendChild(txt); fm.appendChild(body);
+    });
+  }
+
   /* ---------- report ---------- */
   function showReport() {
     clearTimeout(advT);
@@ -88,6 +117,7 @@
     window.TrooAudit.wire(root, function () { location.hash = ""; location.reload(); });
     var cro = $('[data-au-panel="cro"]', root);
     if (cro) cro.insertAdjacentHTML("afterbegin", summary()); else root.insertAdjacentHTML("afterbegin", summary());
+    annotateFixes(root);
     doc.body.setAttribute("data-an-view", "report");
     window.scrollTo(0, 0);
   }

@@ -384,3 +384,12 @@ body[data-view="report"] .site-header { top: 0 !important; }
 
 /* a fix the engine could not place on a screenshot: the text takes the full width */
 .lr-fix.noshot { display: block; }
+
+/* report reads (CRO, Design, Speed): bigger, card tabs on desktop so they read as three sections */
+@media (min-width: 901px) {
+  .lr-tabs { gap: 12px; margin-top: 10px; }
+  .lr-tab { display: inline-flex; align-items: center; gap: 12px; padding: 14px 22px; margin-bottom: 18px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; background: #111116; color: #CFCCD9; font-size: 19px; font-weight: 600; transition: border-color .2s, background .2s; }
+  .lr-tab em { margin: 0; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.06); font-size: 13px; }
+  .lr-tab:hover { border-color: rgba(139,107,247,.55); color: #fff; }
+  .lr-tab.on { background: #1C1633; border-color: #8B6BF7; color: #fff; box-shadow: 0 0 0 3px rgba(139,107,247,.16); }
+}

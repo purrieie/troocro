@@ -231,76 +231,129 @@
     startAudit().then(function (j) { if (j && j.ok === false) return failed(j.reason || "Could not start the audit."); follow(); });
     scan();
   }
-  /* the scan screen: TrooCRO agents at work. Only the overall steps show, never the checks or engine data. */
+  /* ---------------- the scan screen: TrooCRO agents at work (the v3 analyzer's screen) ----------------
+     Only the overall steps show, never the checks, counts or engine data. The server's progress sets where each agent
+     may get to; the screen moves them on one at a time, so a fast (cached) audit still reads as work being done. */
   var AGENTS = [
-    { id: "reader", name: "Reader", role: "Opens your page on a phone", c: "#CBBEFD", run: "Opening your page like a shopper on a phone", done: "Page opened" },
-    { id: "speed", name: "Speed", role: "Times your page on a phone", c: "#E5A93D", run: "Timing how fast it loads on a phone", done: "Speed measured" },
-    { id: "buyers", name: "Buyers", role: "Reads what buyers ask", c: "#EF6B57", run: "Reading reviews and what buyers worry about", done: "Buyer doubts found" },
-    { id: "conv", name: "Conversion", role: "Checks the page for your category", c: "#8B6BF7", run: "Checking the page for your category", done: "Page checked" },
-    { id: "plan", name: "Planner", role: "Ranks what to fix first", c: "#4CC38A", run: "Ranking fixes and marking them on your screens", done: "Report ready" }
+    { id: "reader", name: "Reader", role: "Opens and maps your page", c: "#CBBEFD", run: "Opening your page like a shopper on a phone", done: "Opened your page on a phone" },
+    { id: "speed", name: "Speed", role: "Times your page on a phone", c: "#E5A93D", run: "Timing how fast it loads on a phone", done: "Checked for speed" },
+    { id: "barrier", name: "Barriers", role: "Tags what stops buyers", c: "#EF6B57", run: "Reading reviews and what buyers worry about", done: "Checked for buyer barriers" },
+    { id: "conv", name: "Conversion", role: "Runs the conversion checks", c: "#8B6BF7", run: "Checking the page for your category", done: "Checked the page for your category" },
+    { id: "plan", name: "Planner", role: "Ranks what to fix first", c: "#F4F3F8", run: "Ranking fixes and marking them on your screens", done: "Ranked your fixes and marked them on your screens" }
   ];
-  var agSt = {}, logged = {}, timer = 0, tickT = 0, t0 = 0;
+  var AGI = {}; AGENTS.forEach(function (a) { AGI[a.id] = a; });
+  var MIN_RUN = 7000, GAP = 2600;
+  var timer = 0, tickT = 0, showT = 0, curT = 0, t0 = 0, SH = null;
   function fmt(sec) { sec = Math.max(0, sec | 0); return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); }
+  function hostOf(u) { return String(u || "").replace(/^https?:\/\/(www\.)?/, "").split("/")[0]; }
+  function pagePic(title, price, host, img) {
+    return '<div class="pg-nav" data-r="nav"><span class="logo">' + esc(String(host || "").split(".")[0]) + '</span><span class="links"><i></i><i></i><i></i><i></i></span><span class="icons"><i></i><i></i></span></div>' +
+      '<div class="pg-pdp"><div class="pg-img' + (img ? " has-img" : "") + '" data-r="img"' + (img ? ' style="background-image:url(&quot;' + esc(img) + '&quot;)"' : "") + '><div class="thumbs"><i></i><i></i><i></i></div></div><div class="pg-info"><div class="pg-crumb"><i></i><i></i></div><div class="pg-title" data-r="title">' + esc(String(title || "Your product").slice(0, 70)) + '</div><div class="pg-rate" data-r="reviews"><span class="st">★★★★★</span><i></i></div>' +
+      '<div class="pg-price" data-r="price">' + (price ? "<b>" + esc(money(price)) + "</b>" : '<b class="sk"></b>') + '<s></s></div><div class="pg-var" data-r="details"><i></i><i></i><i></i></div><div class="pg-cta" data-r="cta">Add to cart</div><div class="pg-trust" data-r="trust"><i></i><i></i><i></i></div></div></div>' +
+      '<div class="pg-sec" data-r="content"><i></i><i></i><i style="width:60%"></i></div>' +
+      '<div class="pg-foot" data-r="footer"><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i></div><div class="nl"><i></i><span></span></div></div>';
+  }
   function scan() {
-    agSt = {}; logged = {}; paintScan.pic = 0;
-    var pr = (PEEK && PEEK.product) || {}, host = URL0.replace(/^https?:\/\/(www\.)?/, "").split("/")[0] || "your page";
+    var pr = (PEEK && PEEK.product) || {}, host = hostOf(URL0) || "your page";
     main.innerHTML = '<section data-panel="scan" aria-labelledby="an-scan-title"><div class="wrap ag ag2"><div class="ag-v2">' +
-      '<div class="ag-phonecard an-spot an-glow"><div class="ag-canvas"><div class="bbar"><i></i><i></i><i></i><span class="url">' + esc(URL0.replace(/^https?:\/\/(www\.)?/, "")) + '</span><span class="ag-livepill"><b></b>Live</span></div>' +
-      '<div class="ag-view"><div class="ag-page is-pdp" data-lt-page>' + pagePic(pr.title, pr.price, host) + '</div><div class="ag-sweep on" aria-hidden="true"></div></div></div></div>' +
+      '<div class="ag-phonecard an-spot an-glow"><div class="ag-canvas is-phone" data-ag-canvas><div class="bbar"><i></i><i></i><i></i><span class="url">' + esc(URL0.replace(/^https?:\/\/(www\.)?/, "") || host) + '</span><span class="ag-livepill"><b></b>Live</span></div>' +
+      '<div class="ag-view"><div class="ag-page is-pdp" data-lt-page>' + pagePic(pr.title, pr.price, host, pr.image) + '</div><div class="ag-sweep on" data-ag-sweep aria-hidden="true"></div>' +
+      '<div class="ag-fx" data-ag-fx aria-hidden="true">' + AGENTS.map(function (a) { return '<div class="ag-cur" data-cur="' + a.id + '" style="--c:' + a.c + '"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 1.5 14 7.2 8.6 8.6 6.6 14Z" fill="var(--c)" stroke="#0A0A0C" stroke-width="1.2" stroke-linejoin="round"/></svg><span>' + esc(a.name) + "</span></div>"; }).join("") + "</div>" +
+      '<div class="ag-done" data-s-done hidden><div><span class="an-label">Your report is ready</span><p class="ag-done-v">Opening your report…</p></div></div></div></div>' +
+      '<div class="ag-nowcheck" data-ag-nowcheck hidden><div><span>Now checking</span><b data-ag-nc-t></b></div><em data-ag-nc-a></em></div></div>' +
       '<div class="ag-right"><div class="ag-top"><div><span class="eyebrow">TrooCRO agents at work</span><h2 class="h2" id="an-scan-title"><span data-s-verb>Reading</span> <b>' + esc(host) + '</b></h2></div>' +
       '<div class="ag-top-r"><span class="ag-pill an-tag live" data-s-status>Scanning</span><span class="ag-pill" data-s-time>0:00</span><span class="ag-pill" data-s-pct>0% done</span></div></div>' +
       '<div class="ag-prog" role="progressbar" aria-label="Scan progress" aria-valuemin="0" aria-valuemax="100" data-s-barwrap><i data-s-bar></i></div>' +
       '<section class="ag-team an-spot" aria-label="Your agents"><div class="ag-team-h"><b>Your agents</b><span class="an-label" data-ag-active>Starting</span></div><div class="ag-roster">' +
       AGENTS.map(function (a) { return '<div class="ag-a" data-ag="' + a.id + '" style="--c:' + a.c + '" title="' + esc(a.role) + '"><div class="ag-a-t"><span class="ag-av"><b>' + esc(a.name.charAt(0)) + '</b><i></i></span><b class="ag-nm">' + esc(a.name) + '</b></div><span class="ag-st">Queued</span><i class="ag-pb"><em data-ag-pb></em></i><div class="ag-a-s" data-ag-s>' + esc(a.role) + "</div></div>"; }).join("") +
-      '</div></section><div class="ag-log an-spot"><div class="ag-log-h"><b>Progress</b></div><ol data-ag-log aria-live="polite"></ol></div>' +
+      '</div><div class="ag-nowrow" data-ag-now aria-live="polite" hidden></div></section><div class="ag-log an-spot"><div class="ag-log-h"><b>Progress</b></div><ol data-ag-log aria-live="polite"></ol></div>' +
       '<p class="an-note lt-scan-note">This takes about 3 minutes. You can close this tab and open this link again later; the audit keeps running.</p></div></div></div></section>';
     doc.body.setAttribute("data-an-view", "scan"); doc.body.removeAttribute("data-view"); window.scrollTo(0, 0);
-    t0 = Date.now(); clearInterval(tickT);
+    t0 = Date.now();
+    SH = { st: {}, at: {}, lastDone: 0, target: { reader: "run", speed: "run" }, done: false, page: null };
+    clearInterval(tickT);
     tickT = setInterval(function () { var e = $("[data-s-time]"); if (!e) return clearInterval(tickT); e.textContent = fmt((Date.now() - t0) / 1000) + " elapsed"; }, 500);
-    setAg("reader", "run");
+    logLine(AGI.reader, "Started reading your page", "", true);
+    clearInterval(showT); showT = setInterval(step, 500);
+    clearInterval(curT); curT = setInterval(moveCursors, 1800);
+    step();
   }
-  function pagePic(title, price, host) {
-    return '<div class="pg-nav"><span class="logo">' + esc(String(host || "").split(".")[0]) + '</span><span class="links"><i></i><i></i><i></i><i></i></span><span class="icons"><i></i><i></i></span></div>' +
-      '<div class="pg-pdp"><div class="pg-img"><div class="thumbs"><i></i><i></i><i></i></div></div><div class="pg-info"><div class="pg-crumb"><i></i><i></i></div><div class="pg-title">' + esc(String(title || "Your product").slice(0, 70)) + '</div><div class="pg-rate"><span class="st">★★★★★</span><i></i></div>' +
-      '<div class="pg-price">' + (price ? "<b>" + esc(money(price)) + "</b>" : '<b class="sk"></b>') + '<s></s></div><div class="pg-var"><i></i><i></i><i></i></div><div class="pg-cta">Add to cart</div><div class="pg-trust"><i></i><i></i><i></i></div></div></div>' +
-      '<div class="pg-sec"><i></i><i></i><i style="width:60%"></i></div>';
+  /* where the server says each agent may be */
+  function target(j) {
+    var p = j.progress || {}, P = p.parts || {}, T = { reader: "run", speed: "run" };
+    if (p.read) { T.reader = "done"; T.barrier = P.customer ? "done" : "run"; T.conv = P.grade ? "done" : "run"; }
+    if (P.speed) T.speed = "done";
+    if (j.step === "report") T.plan = "run";
+    if (j.step === "done") AGENTS.forEach(function (a) { T[a.id] = "done"; });
+    SH.target = T; SH.done = j.step === "done";
+    if (j.page && j.page.title) { SH.page = j.page; var el = $("[data-lt-page]"); if (el && !el.getAttribute("data-real")) { el.setAttribute("data-real", "1"); var pr = (PEEK && PEEK.product) || {}; el.innerHTML = pagePic(j.page.title, j.page.price || pr.price, hostOf(URL0), pr.image); } }
+  }
+  /* one move at a time: an agent shows as working for at least MIN_RUN, and finishes at least GAP after the last one */
+  function step() {
+    if (!SH || !$("[data-ag-log]")) return clearInterval(showT);
+    var now = Date.now(), S = SH.st, T = SH.target;
+    var mayRun = function (id) { return id === "reader" || id === "speed" || (id === "plan" ? S.barrier === "done" && S.conv === "done" : S.reader === "done"); };
+    AGENTS.forEach(function (a) { if (!S[a.id] && T[a.id] && mayRun(a.id)) setAg(a.id, "run"); });
+    if (now - SH.lastDone >= GAP) {
+      var next = AGENTS.filter(function (a) { return S[a.id] === "run" && T[a.id] === "done" && now - SH.at[a.id] >= MIN_RUN; })[0];
+      if (next) { setAg(next.id, "done"); SH.lastDone = now; }
+    }
+    if (SH.done && AGENTS.every(function (a) { return S[a.id] === "done"; }) && !SH.finished) {
+      SH.finished = true; clearInterval(curT);
+      var s = $("[data-s-status]"); if (s) { s.textContent = "Done"; s.classList.remove("live"); }
+      var sw = $("[data-ag-sweep]"); if (sw) sw.classList.remove("on");
+      var nc = $("[data-ag-nowcheck]"); if (nc) nc.hidden = true;
+      var d = $("[data-s-done]"); if (d) d.hidden = false;
+      setTimeout(function () { if (REPORT && $("[data-s-done]")) show("cro"); }, 1600);
+    }
   }
   function setAg(id, st) {
-    if (agSt[id] === st) return; agSt[id] = st;
-    var a = AGENTS.filter(function (x) { return x.id === id; })[0], row = $('[data-ag="' + id + '"]'); if (!row || !a) return;
+    var S = SH.st; if (S[id] === st) return; S[id] = st; SH.at[id] = Date.now();
+    var a = AGI[id], row = $('[data-ag="' + id + '"]'); if (!row) return;
     row.classList.remove("run", "done"); row.classList.add(st);
     $(".ag-st", row).textContent = st === "run" ? "Working" : "Done";
     $("[data-ag-s]", row).textContent = st === "run" ? a.run : a.done;
     $("[data-ag-pb]", row).style.width = st === "done" ? "100%" : "45%";
-    if (st === "done") logLine(a, a.done); else if (st === "run" && id !== "reader") logLine(a, a.run);
-    var done = AGENTS.filter(function (x) { return agSt[x.id] === "done"; }).length, run = AGENTS.filter(function (x) { return agSt[x.id] === "run"; });
-    var pct = Math.round(100 * (done + 0.4 * run.length) / AGENTS.length);
+    var cur = $('[data-cur="' + id + '"]'); if (cur) cur.classList.toggle("on", st === "run");
+    if (st === "done") {
+      var sub = "";
+      if (id === "reader" && SH.page && SH.page.browser) sub = "Every collapsed section opened" + (SH.page.postcode ? ", delivery checked for " + SH.page.postcode : "");
+      if (id === "conv") a = { id: a.id, name: a.name, c: a.c, done: "Checked the page for " + catNow() };
+      logLine(a, a.done, sub);
+    } else if (id === "plan") logLine(a, "Ranking your fixes", "", true);
+    var done = AGENTS.filter(function (x) { return S[x.id] === "done"; }).length, run = AGENTS.filter(function (x) { return S[x.id] === "run"; });
+    var pct = Math.min(99, Math.round(100 * (done + 0.4 * run.length) / AGENTS.length)); if (done === AGENTS.length) pct = 100;
     $("[data-s-bar]").style.width = pct + "%"; $("[data-s-pct]").textContent = pct + "% done"; $("[data-s-barwrap]").setAttribute("aria-valuenow", pct);
-    $("[data-ag-active]").textContent = done === AGENTS.length ? "All done" : done + " done, " + run.length + " working";
-    var verb = $("[data-s-verb]"); if (verb) verb.textContent = id === "plan" && st === "run" ? "Ranking fixes for" : agSt.reader === "done" ? "Checking" : "Reading";
+    $("[data-ag-active]").textContent = done === AGENTS.length ? "All done" : done + " done, " + run.length + " working, " + (AGENTS.length - done - run.length) + " queued";
+    var verb = $("[data-s-verb]"); if (verb) verb.textContent = S.plan === "run" ? "Ranking fixes for" : S.reader === "done" ? "Checking" : "Reading";
+    var nowEl = $("[data-ag-now]"); if (nowEl) { nowEl.innerHTML = run.slice(0, 3).map(function (x) { return '<div style="--c:' + x.c + '"><b>' + esc(x.name) + "</b><span>" + esc(x.run) + "</span></div>"; }).join(""); nowEl.hidden = !run.length; }
+    var nc = $("[data-ag-nowcheck]"), last = run[run.length - 1];
+    if (nc) { nc.hidden = !last; if (last) { $("[data-ag-nc-t]", nc).textContent = last.run; var w = $("[data-ag-nc-a]", nc); w.textContent = last.name; w.style.color = last.c; } }
+    moveCursors();
   }
-  function logLine(a, text, extra) {
-    var key = a.id + ":" + text; if (logged[key]) return; logged[key] = 1;
+  /* the working agents' cursors move over the parts of the page they are looking at */
+  var SPOTS = { reader: ["nav", "title", "img", "content", "footer"], speed: ["img", "nav", "content"], barrier: ["reviews", "trust", "details", "content"], conv: ["price", "cta", "title", "trust", "details"], plan: ["cta", "price", "title", "reviews"] };
+  function moveCursors() {
+    var view = $(".ag-view"); if (!view || !SH) return;
+    var vr = view.getBoundingClientRect();
+    AGENTS.forEach(function (a) {
+      var cur = $('[data-cur="' + a.id + '"]'); if (!cur || SH.st[a.id] !== "run") return;
+      var list = SPOTS[a.id], el = $('[data-lt-page] [data-r="' + list[Math.floor(Math.random() * list.length)] + '"]'); if (!el) return;
+      var r = el.getBoundingClientRect();
+      var x = r.left - vr.left + r.width * (0.2 + Math.random() * 0.6), y = r.top - vr.top + r.height * (0.2 + Math.random() * 0.6);
+      cur.style.transform = "translate(" + Math.round(Math.max(4, Math.min(vr.width - 60, x))) + "px," + Math.round(Math.max(4, Math.min(vr.height - 30, y))) + "px)";
+    });
+  }
+  function logLine(a, text, extra, info) {
     var list = $("[data-ag-log]"); if (!list) return;
     var prev = $(".ag-l.now", list); if (prev) prev.classList.remove("now");
-    var li = doc.createElement("li"); li.className = "ag-l act now"; li.style.setProperty("--c", a.c);
-    li.innerHTML = '<span class="tm">' + fmt((Date.now() - t0) / 1000) + '</span><span class="bd">Step</span><span class="tx"><b>' + esc(text) + "</b>" + (extra ? "<em>" + esc(extra) + "</em>" : "") + '</span><span class="who">' + esc(a.name) + "</span>";
+    var li = doc.createElement("li"); li.className = "ag-l act" + (info ? "" : " now"); li.style.setProperty("--c", a.c);
+    li.innerHTML = '<span class="tm">' + fmt((Date.now() - t0) / 1000) + '</span><span class="bd">' + (info ? "Info" : "Done") + '</span><span class="tx"><b>' + esc(text) + "</b>" + (extra ? "<em>" + esc(extra) + "</em>" : "") + '</span><span class="who">' + esc(a.name) + "</span>";
     list.insertBefore(li, list.firstChild);
   }
-  function paintScan(j) {
-    var p = j.progress || {}, P = p.parts || {}, pg = j.page;
-    if (j.age_s) t0 = Math.min(t0, Date.now() - j.age_s * 1000);
-    if (pg && pg.title && !paintScan.pic) { paintScan.pic = 1; var el = $("[data-lt-page]"); if (el) el.innerHTML = pagePic(pg.title, pg.price, URL0.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]); }
-    if (p.read) { if (agSt.reader !== "done") { setAg("reader", "done"); var r = AGENTS[0]; if (pg && pg.browser) logLine(r, "Read in a real phone browser", "Every collapsed section opened" + (pg.postcode ? ", delivery checked for " + pg.postcode : "")); } }
-    ["speed", "buyers", "conv"].forEach(function (id) {
-      var k = id === "buyers" ? "customer" : id === "conv" ? "grade" : "speed";
-      if (P[k]) setAg(id, "done"); else if (p.read || (id === "speed" && j.age_s > 15)) setAg(id, "run");
-    });
-    if (j.step === "report") setAg("plan", "run");
-    if (j.step === "done") { AGENTS.forEach(function (a) { setAg(a.id, "done"); }); var s = $("[data-s-status]"); if (s) { s.textContent = "Done"; s.classList.remove("live"); } var sw = $(".ag-sweep"); if (sw) sw.classList.remove("on"); }
-  }
+  function stopScan() { clearTimeout(timer); clearInterval(tickT); clearInterval(showT); clearInterval(curT); }
   function failed(reason) {
-    clearTimeout(timer); clearInterval(tickT); history.replaceState(null, "", location.pathname);
+    stopScan(); history.replaceState(null, "", location.pathname);
     main.innerHTML = START; doc.body.setAttribute("data-an-view", "start"); doc.body.removeAttribute("data-view"); bindStart();
     landingError(reason);
   }
@@ -318,19 +371,20 @@
         if (j.step === "failed") return failed(j.reason || "The audit could not finish. Please try again.");
         if (j.step === "done" && j.report) {
           REPORT = j.report;
-          if (quiet || !$("[data-ag-log]")) return show("cro");
-          paintScan(j); return (timer = setTimeout(function () { show("cro"); }, 1400));
+          if (quiet || !$("[data-ag-log]")) { stopScan(); return show("cro"); } /* a reopened link or new numbers: straight to the report */
+          return target(j); /* the scan screen plays out its last steps, then opens the report */
         }
         if (quiet && !$("[data-ag-log]")) scan();
         quiet = false;
-        paintScan(j);
-        timer = setTimeout(tick, 4000);
+        target(j);
+        timer = setTimeout(tick, 3000);
       });
     };
     clearTimeout(timer); tick();
   }
   function show(tab) {
     if (!REPORT) return;
+    stopScan();
     var P = REPORT.product || {};
     if (!REPORT.product.category) REPORT.product.category = catNow();
     if (!P.url) P.url = URL0;
@@ -342,7 +396,7 @@
   /* ledger.js calls these from the report */
   window.LTQuestions = {
     edit: function (i) { mode = "edit"; startQuestions(i); },
-    restart: function () { clearTimeout(timer); history.replaceState(null, "", location.pathname); doc.title = "Free product page audit | TrooCRO"; main.innerHTML = START; doc.body.setAttribute("data-an-view", "start"); doc.body.removeAttribute("data-view"); bindStart(); window.scrollTo(0, 0); }
+    restart: function () { stopScan(); history.replaceState(null, "", location.pathname); doc.title = "Free product page audit | TrooCRO"; main.innerHTML = START; doc.body.setAttribute("data-an-view", "start"); doc.body.removeAttribute("data-view"); bindStart(); window.scrollTo(0, 0); }
   };
 
   /* ---------------- events ---------------- */

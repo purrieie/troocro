@@ -7,7 +7,6 @@
 .qz-live .browser .bview { display: none; }
 .lt-scan-note { margin-top: 14px; }
 .lt-scan-note { order: 99; }
-[data-panel="scan"] .ag-page { width: 100%; }
 /* landing page (start view): the designs bring their own header and footer */
 body[data-an-view="start"] .announce, body[data-an-view="start"] .site-header, body[data-an-view="start"] .float-nav,
 body[data-an-view="start"] .mobile-sheet, body[data-an-view="start"] .site-footer { display: none !important; }
@@ -18,3 +17,9 @@ body[data-an-view="start"] main { padding: 0; margin: 0; min-height: 0; }
 @media (max-width: 767px) { .lp-desk { display: none; } .lp-mob { display: block; } }
 html.lp-on { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html.lp-on { scroll-behavior: auto; } }
+/* scan screen */
+[data-panel="scan"] .ag-cur:not(.on) { opacity: 0; }
+/* one page width and side padding across the landing page, questions, scan and report */
+:root { --lt-max: 1440px; --lt-pad: 32px; }
+@media (max-width: 767px) { :root { --lt-pad: 16px; } }
+.wrap, .lr { max-width: var(--lt-max) !important; padding-left: var(--lt-pad) !important; padding-right: var(--lt-pad) !important; box-sizing: border-box; }

@@ -18,3 +18,53 @@
 .pv-note { font-size: 13px; margin: 26px 0 40px; color: #6F6C7C; }
 @media (max-height: 960px) { .pv-device { transform: scale(.86); transform-origin: top center; margin-bottom: -90px; } }
 @media (max-width: 460px) { .pv-device { transform: scale(.82); transform-origin: top center; margin-bottom: -150px; } }
+
+/* ---- question flow extras ---- */
+.qz-detected { font-style: normal; font-family: "DM Mono", monospace; font-size: 11px; padding: 2px 7px; margin-left: 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,.18); color: #CBBEFD; vertical-align: middle; }
+.qz-small { display: block; opacity: .7; font-size: 12.5px; margin-top: 3px; }
+.qz-link.is-off { visibility: hidden; }
+.ls-shot { display: flex; align-items: center; justify-content: center; background: #fff; min-height: 150px; }
+.ls-shot img { max-height: 170px; width: auto; object-fit: contain; }
+
+/* ---- revenue summary on top of the report ---- */
+.ls-hero { border: 1px solid rgba(255,255,255,.08); border-radius: 22px; background: linear-gradient(180deg, #121217, #0E0E12); padding: 30px; margin: 8px 0 28px; }
+.ls-top { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 28px; align-items: center; padding-bottom: 24px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.ls-badge { display: inline-flex; align-items: center; gap: 7px; font-family: "DM Mono", monospace; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #EF6B57; border: 1px solid rgba(239,107,87,.45); background: rgba(239,107,87,.08); padding: 5px 12px; border-radius: 999px; }
+.ls-head h2 { font-size: clamp(30px, 4.2vw, 46px); line-height: 1.06; letter-spacing: -.02em; margin: 18px 0 12px; font-weight: 600; }
+.ls-head h2 em { font-style: normal; color: #EF6B57; }
+.ls-head p { color: #CFCCD9; margin: 0; font-size: 15px; }
+.ls-gauge { border: 1px solid rgba(239,107,87,.35); background: rgba(239,107,87,.05); border-radius: 18px; padding: 20px 18px 16px; text-align: center; }
+.ls-ring { position: relative; width: 120px; height: 120px; margin: 0 auto 10px; }
+.ls-ring svg { width: 120px; height: 120px; transform: rotate(-90deg); }
+.ls-ring circle { fill: none; stroke-width: 9; }
+.ls-ring .bg { stroke: rgba(255,255,255,.08); }
+.ls-ring .fg { stroke: #EF6B57; stroke-linecap: round; }
+.ls-ring b { position: absolute; inset: 0; display: flex; align-items: baseline; justify-content: center; padding-top: 38px; font-size: 34px; font-weight: 600; letter-spacing: -.02em; }
+.ls-ring b small { font-size: 14px; color: #A09DAD; font-weight: 500; }
+.ls-k { display: block; font-family: "DM Mono", monospace; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: #A09DAD; }
+.ls-gauge .ls-k { color: #F4F3F8; margin-bottom: 8px; }
+.ls-bar { height: 5px; border-radius: 5px; background: rgba(255,255,255,.08); overflow: hidden; }
+.ls-bar i { display: block; height: 100%; background: #EF6B57; border-radius: 5px; }
+.ls-pct { display: block; margin-top: 8px; font-family: "DM Mono", monospace; font-size: 12px; color: #EF6B57; }
+.ls-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 6px; }
+.ls-chips span { font-size: 13.5px; color: #CFCCD9; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.ls-chips b { color: #fff; font-weight: 600; }
+.ls-sum { margin: 22px 0 14px; }
+.ls-sum h3 { font-size: 20px; margin: 8px 0 0; font-weight: 600; }
+.ls-row { border-radius: 16px; padding: 18px 20px; margin-top: 12px; border: 1px solid; }
+.ls-row p { margin: 8px 0 6px; font-size: clamp(18px, 2.2vw, 22px); line-height: 1.35; color: #F4F3F8; }
+.ls-row .ls-s { display: block; color: #A09DAD; font-size: 13.5px; }
+.ls-row.loss { border-color: rgba(239,107,87,.4); background: rgba(239,107,87,.06); }
+.ls-row.loss .ls-k, .ls-row.loss b { color: #EF6B57; }
+.ls-row.gain { border-color: rgba(76,195,138,.4); background: rgba(76,195,138,.06); }
+.ls-row.gain .ls-k, .ls-row.gain b { color: #4CC38A; }
+.ls-row b { font-weight: 600; }
+.ls-basis { color: #6F6C7C; font-size: 12.5px; margin: 14px 0 0; }
+@media (max-width: 760px) {
+  .ls-hero { padding: 20px 16px; border-radius: 18px; }
+  .ls-top { grid-template-columns: 1fr; gap: 18px; }
+  .ls-gauge { display: grid; grid-template-columns: 96px 1fr; gap: 6px 14px; text-align: left; align-items: center; }
+  .ls-ring { width: 96px; height: 96px; margin: 0; grid-row: span 3; }
+  .ls-ring svg { width: 96px; height: 96px; }
+  .ls-ring b { font-size: 26px; padding-top: 30px; }
+}

@@ -221,7 +221,7 @@
     readComps();
     var note = $("[data-qz-findnote]"); btn.disabled = true; note.textContent = "Looking for the stores your shoppers compare you with…";
     var pr = (PEEK && PEEK.product) || {};
-    post("competitors", { url: URL0, title: pr.title || "", brand: pr.brand || "", category: catNow() }).then(function (j) {
+    post("competitors", { url: URL0, title: pr.title || "", brand: pr.brand || "", category: catNow(), price: pr.price || null, currency: pr.currency || "" }).then(function (j) {
       btn.disabled = false;
       var list = (j && j.competitors) || [];
       if (!j.ok || !list.length) { note.textContent = j.reason || "We couldn't find any this time. Add them yourself, or skip."; return; }

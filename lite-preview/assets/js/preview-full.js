@@ -88,10 +88,56 @@
     var mid = (b[0] + b[2]) / 2000, win = 0.5; /* show about half the screen height, centred on the box */
     var y0 = Math.max(0, Math.min(1 - win, mid - win / 2));
     var add = loc.kind === "add";
-    return '<figure class="ls-fig' + (add ? " add" : "") + '"><div class="ls-crop" style="--ratio:' + (win * 844 / 390).toFixed(4) + '"><div class="ls-img" style="transform:translateY(' + (-y0 * 100).toFixed(2) + '%)">' +
+    return '<figure class="ls-fig' + (add ? " add" : "") + '" data-ls-zoom="' + i + '" role="button" tabindex="0" aria-label="Open this screenshot full size"><div class="ls-crop" style="--ratio:' + (win * 844 / 390).toFixed(4) + '"><div class="ls-img" style="transform:translateY(' + (-y0 * 100).toFixed(2) + '%)">' +
       '<img src="' + src + '" alt="" loading="lazy"><span class="ls-box" style="top:' + top + "%;left:" + left + "%;width:" + w + "%;height:" + h + '%"><i>' + (add ? "Add it here" : String(i + 1)) + "</i></span></div></div>" +
       "<figcaption>On your page · phone screen " + (loc.image + 1) + "</figcaption></figure>";
   }
+
+  /* ---------- full-size screenshot: tap to open, zoom with buttons, wheel or pinch, drag to move ---------- */
+  var LB = null;
+  function openZoom(i) {
+    var loc = LOCS[i + 1], src = (((R.annotations || {}).images) || [])[loc && loc.image];
+    if (!loc || !src) return;
+    var b = loc.box, add = loc.kind === "add";
+    var el = doc.createElement("div"); el.className = "ls-lb" + (add ? " add" : ""); el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Screenshot, full size");
+    el.innerHTML = '<div class="ls-lb-bar"><span>Fix ' + (i + 1) + " · phone screen " + (loc.image + 1) + '</span><div class="ls-lb-ctl"><button type="button" data-z="-" aria-label="Zoom out">&minus;</button><button type="button" data-z="0" aria-label="Fit to screen">Fit</button><button type="button" data-z="+" aria-label="Zoom in">+</button><button type="button" data-z="x" aria-label="Close">&times;</button></div></div>' +
+      '<div class="ls-lb-view"><div class="ls-lb-pic"><img src="' + src + '" alt="Your page on a phone"><span class="ls-box" style="top:' + b[0] / 10 + "%;left:" + b[1] / 10 + "%;width:" + (b[3] - b[1]) / 10 + "%;height:" + (b[2] - b[0]) / 10 + '%"><i>' + (add ? "Add it here" : String(i + 1)) + "</i></span></div></div>";
+    doc.body.appendChild(el); doc.body.classList.add("ls-noscroll");
+    var view = $(".ls-lb-view", el), pic = $(".ls-lb-pic", el), st = { k: 1, x: 0, y: 0 };
+    var apply = function () { pic.style.transform = "translate(" + st.x + "px," + st.y + "px) scale(" + st.k + ")"; };
+    var zoom = function (f, cx, cy) {
+      var r = view.getBoundingClientRect(); cx = (cx == null ? r.left + r.width / 2 : cx) - r.left - pic.offsetLeft; cy = (cy == null ? r.top + r.height / 2 : cy) - r.top - pic.offsetTop;
+      var k2 = Math.max(1, Math.min(5, st.k * f)), q = k2 / st.k;
+      st.x = cx - (cx - st.x) * q; st.y = cy - (cy - st.y) * q; st.k = k2; if (k2 === 1) { st.x = 0; st.y = 0; } apply();
+    };
+    LB = { el: el, close: function () { doc.body.classList.remove("ls-noscroll"); el.remove(); LB = null; } };
+    el.addEventListener("click", function (e) {
+      var z = e.target.closest("[data-z]"); if (z) { var v = z.getAttribute("data-z"); if (v === "x") LB.close(); else if (v === "0") { st = { k: 1, x: 0, y: 0 }; apply(); } else zoom(v === "+" ? 1.5 : 1 / 1.5); return; }
+      if (e.target === view) LB.close();
+    });
+    view.addEventListener("wheel", function (e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false });
+    view.addEventListener("dblclick", function (e) { if (st.k > 1) { st = { k: 1, x: 0, y: 0 }; apply(); } else zoom(2.2, e.clientX, e.clientY); });
+    var pts = {}, last = null, pinch0 = null;
+    view.addEventListener("pointerdown", function (e) { if (e.target.closest(".ls-lb-bar")) return; pts[e.pointerId] = [e.clientX, e.clientY]; view.setPointerCapture(e.pointerId); last = [e.clientX, e.clientY]; });
+    view.addEventListener("pointermove", function (e) {
+      if (!pts[e.pointerId]) return; pts[e.pointerId] = [e.clientX, e.clientY];
+      var ids = Object.keys(pts);
+      if (ids.length === 2) { var a = pts[ids[0]], c = pts[ids[1]], d = Math.hypot(a[0] - c[0], a[1] - c[1]); if (pinch0) zoom(d / pinch0, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2); pinch0 = d; return; }
+      if (st.k > 1 && last) { st.x += e.clientX - last[0]; st.y += e.clientY - last[1]; apply(); }
+      last = [e.clientX, e.clientY];
+    });
+    var up = function (e) { delete pts[e.pointerId]; pinch0 = null; last = null; };
+    view.addEventListener("pointerup", up); view.addEventListener("pointercancel", up);
+    $('[data-z="x"]', el).focus();
+  }
+  doc.addEventListener("click", function (e) { var f = e.target.closest("[data-ls-zoom]"); if (f) openZoom(+f.getAttribute("data-ls-zoom")); });
+  doc.addEventListener("keydown", function (e) {
+    if (LB && e.key === "Escape") { LB.close(); return; }
+    if (LB && (e.key === "+" || e.key === "=")) $('[data-z="+"]', LB.el).click();
+    if (LB && e.key === "-") $('[data-z="-"]', LB.el).click();
+    var f = e.target.closest && e.target.closest("[data-ls-zoom]"); if (!LB && f && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openZoom(+f.getAttribute("data-ls-zoom")); }
+  });
+
   function annotateFixes(root) {
     var shots = ((R.annotations || {}).images) || [];
     if (!shots.length) return;

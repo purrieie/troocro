@@ -1,0 +1,7 @@
+/* TrooCRO Lite live page: bits the live flow adds on top of the preview styles */
+.qz-findrow { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.qz-find { display: inline-flex; align-items: center; gap: 8px; }
+.qz-find[disabled] { opacity: .6; cursor: progress; }
+.qz-findnote { color: var(--muted, #A09DAD); font-size: 14px; }
+.qz-live .browser { margin-bottom: 14px; }
+.qz-live .browser .bview { display: none; }

@@ -154,21 +154,14 @@
   }
 
   /* ---------- report ---------- */
-  function showReport() {
+  function showReport(tab) {
     clearTimeout(advT);
-    var main = $("main");
-    main.innerHTML = '<section data-panel="report" aria-label="Your report"><div data-report></div></section>';
-    var root = $("[data-report]", main);
-    root.innerHTML = window.TrooAudit.render(R);
-    window.TrooAudit.wire(root, function () { location.hash = ""; location.reload(); });
-    var cro = $('[data-au-panel="cro"]', root);
-    if (cro) cro.insertAdjacentHTML("afterbegin", summary()); else root.insertAdjacentHTML("afterbegin", summary());
-    annotateFixes(root);
-    /* Lite does not show All findings or Coverage (the live Lite never sends them) */
-    ["rx-findings", "rx-coverage"].forEach(function (id) { var el = doc.getElementById(id); if (el) el.parentNode.removeChild(el); $$('[data-au-to="' + id + '"]', root).forEach(function (b) { b.parentNode.removeChild(b); }); });
-    doc.body.setAttribute("data-an-view", "report");
-    window.scrollTo(0, 0);
+    if (window.LTLedger) window.LTLedger.report(tab || "cro", QA);
   }
+  window.LTQuestions = {
+    edit: function (i) { startQuestions(); qi = i; renderQ(qi); window.scrollTo(0, 0); },
+    restart: function () { QA = { buyers: [], competitors: ["", ""] }; history.replaceState(null, "", location.pathname + location.search); startQuestions(); }
+  };
 
   /* ---------- questions ---------- */
   function facts() {
@@ -244,5 +237,6 @@
     if (e.key.length === 1 && b) { e.preventDefault(); choose(b.getAttribute("data-v")); }
   });
 
-  if (/report/.test(location.hash)) showReport(); else startQuestions();
+  var hm = /#report(?:-(design|speed))?/.exec(location.hash);
+  if (hm) showReport(hm[1] || "cro"); else startQuestions();
 })();

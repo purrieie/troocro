@@ -14,16 +14,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/troocro.css?v=1">
-<link rel="stylesheet" href="assets/css/analyze.css?v=18">
-<link rel="stylesheet" href="assets/css/audit.css?v=18">
-<link rel="stylesheet" href="assets/css/report.css?v=18">
-<link rel="stylesheet" href="assets/css/lite.css?v=18">
-<link rel="stylesheet" href="assets/css/preview.css?v=18">
-<link rel="stylesheet" href="assets/css/ledger.css?v=18">
-<link rel="stylesheet" href="assets/css/live.css?v=18">
+<link rel="stylesheet" href="assets/css/analyze.css?v=19">
+<link rel="stylesheet" href="assets/css/audit.css?v=19">
+<link rel="stylesheet" href="assets/css/report.css?v=19">
+<link rel="stylesheet" href="assets/css/lite.css?v=19">
+<link rel="stylesheet" href="assets/css/preview.css?v=19">
+<link rel="stylesheet" href="assets/css/ledger.css?v=19">
+<link rel="stylesheet" href="assets/css/live.css?v=19">
 <script src="assets/js/site.js?v=1" defer></script>
-<script src="assets/js/ledger.js?v=18" defer></script>
-<script src="assets/js/live.js?v=18" defer></script>
+<script src="assets/js/ledger.js?v=19" defer></script>
+<script src="assets/js/live.js?v=19" defer></script>
 </head>
 <body class="an-app lt-app" data-an-view="start">
 <svg width="0" height="0" class="lt-sprite" aria-hidden="true">
@@ -242,6 +242,7 @@ html{scroll-behavior:smooth}
 .url button[disabled]{opacity:.7;cursor:progress}
 .wrap>div{min-height:0!important;scroll-snap-align:none!important}
 .mq img[src*="titan"]{height:31px}.mq img[src*="mia-by-tanishq"]{height:36px}.mq img[src*="durex"]{height:26px}.mq img[src*="bombay-shaving-company"]{height:32px}.mq img[src*="wellbeing-nutrition"]{height:36px}.mq img[src*="essor"]{height:20px}.mq img[src*="damensch"]{height:18px}.mq img[src*="homelane"]{height:18px}.mq img{opacity:.7}
+.lp-d2c{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid rgba(139,107,247,.45);border-radius:999px;background:rgba(139,107,247,.12);color:#CDBFFC;font-size:13px;font-weight:500;letter-spacing:.01em}.lp-d2c::before{content:"";width:6px;height:6px;border-radius:50%;background:#8B6BF7}.lp-err.lp-warn{color:#F5C46B}
 .wrap>div:first-child>.hero{border:0;border-radius:0;overflow:visible;background:transparent}.wrap>div:first-child>.hero>.blob{display:none}.wrap>div:first-child>.hero::before{content:"";position:absolute;z-index:0;pointer-events:none;top:-180px;bottom:-120px;left:-50vw;right:-50vw;background:radial-gradient(42% 55% at 66% 42%,rgba(139,107,247,.30),rgba(139,107,247,.10) 45%,transparent 72%),radial-gradient(30% 40% at 30% 85%,rgba(139,107,247,.12),transparent 70%)}.wrap>div:first-child>.hero>*{position:relative;z-index:1}.wrap>div:first-child>.hero>.tex{position:absolute;z-index:0;-webkit-mask-image:radial-gradient(50% 60% at 75% 42%,#000,transparent 72%);mask-image:radial-gradient(50% 60% at 75% 42%,#000,transparent 72%)}
 .hrow{padding-left:0!important;padding-right:0!important}.wrap>div:first-child>.hero>div:last-child>span:first-child{padding-left:0!important}
 .wrap{max-width:1440px;padding:20px 32px 40px;gap:72px}.wrap>div{padding:0}
@@ -269,16 +270,16 @@ html{scroll-behavior:smooth}
       <div class="tex dots"></div>
       <div class="hrow" style="position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px 32px;padding:48px 48px 36px;flex:1">
         <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:22px">
-          <h1 class="h1">Every lost sale has a reason. <span class="grad">TrooCRO finds it.</span></h1>
+          <span class="lp-d2c">Built for D2C brands</span><h1 class="h1">Every lost sale has a reason. <span class="grad">TrooCRO finds it.</span></h1>
           <p style="margin:0;font-size:19px;color:#CFCCD9;max-width:480px">Strategists, a barrier engine and dev agents run your CRO program end to end. You decide what goes live.</p>
           <form class="url" data-lt-form novalidate aria-label="Analyze your site">
             <label for="u1" class="m" style="font-size:15px;color:#A68EFA">https://</label>
-            <input id="u1" type="text" name="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com">
+            <input id="u1" type="text" name="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com/products/...">
             <button type="submit">Analyze your site</button>
           </form>
 <p class="lp-err" data-lt-err role="alert" hidden></p>
           <div style="display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:#A09DAD">
-            <span>Takes about 2 minutes.</span><a href="https://troopod.io/troocro/contact.html">Or book a demo →</a>
+            <span>Paste a product page link, not your homepage. Takes about 3 minutes.</span><a href="https://troopod.io/troocro/contact.html">Or book a demo →</a>
           </div>
         </div>
 
@@ -453,10 +454,10 @@ html{scroll-behavior:smooth}
       <div class="tex dots" style="-webkit-mask-image:radial-gradient(60% 90% at 50% 0%,#000,transparent 75%);mask-image:radial-gradient(60% 90% at 50% 0%,#000,transparent 75%)"></div>
       <div style="position:relative;padding:72px 32px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px">
         <h2 class="h2" style="font-size:56px;max-width:760px">A store that gets better <span class="grad">every week.</span></h2>
-        <p style="margin:0;font-size:17px;color:#CFCCD9;max-width:520px">TrooCRO keeps finding the next barrier, fixing it and measuring the lift.</p>
+        <p style="margin:0;font-size:17px;color:#CFCCD9;max-width:520px">TrooCRO keeps finding the next barrier, fixing it and measuring the lift. Paste a product page link to start.</p>
         <form class="url" data-lt-form novalidate aria-label="Analyze your site">
           <label for="u2" class="m" style="font-size:15px;color:#A68EFA">https://</label>
-          <input id="u2" type="text" name="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com">
+          <input id="u2" type="text" name="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com/products/...">
           <button type="submit">Analyze your site</button>
         </form>
 <p class="lp-err" data-lt-err role="alert" hidden></p>
@@ -593,6 +594,7 @@ html{scroll-behavior:smooth}
 .url button[disabled]{opacity:.7;cursor:progress}
 .wrap>div{min-height:0!important;scroll-snap-align:none!important}
 .mq img[src*="titan"]{height:26px}.mq img[src*="mia-by-tanishq"]{height:31px}.mq img[src*="durex"]{height:22px}.mq img[src*="bombay-shaving-company"]{height:27px}.mq img[src*="wellbeing-nutrition"]{height:31px}.mq img[src*="essor"]{height:17px}.mq img[src*="damensch"]{height:15px}.mq img[src*="homelane"]{height:15px}.mq img{opacity:.7}
+.lp-d2c{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid rgba(139,107,247,.45);border-radius:999px;background:rgba(139,107,247,.12);color:#CDBFFC;font-size:13px;font-weight:500;letter-spacing:.01em}.lp-d2c::before{content:"";width:6px;height:6px;border-radius:50%;background:#8B6BF7}.lp-err.lp-warn{color:#F5C46B}
 .wrap>div:first-child>.hero{border:0;border-radius:0;overflow:visible;background:transparent}.wrap>div:first-child>.hero>.blob{display:none}.wrap>div:first-child>.hero::before{content:"";position:absolute;z-index:0;pointer-events:none;top:-180px;bottom:-120px;left:-50vw;right:-50vw;background:radial-gradient(42% 55% at 66% 42%,rgba(139,107,247,.30),rgba(139,107,247,.10) 45%,transparent 72%),radial-gradient(30% 40% at 30% 85%,rgba(139,107,247,.12),transparent 70%)}.wrap>div:first-child>.hero>*{position:relative;z-index:1}.wrap>div:first-child>.hero>.tex{position:absolute;z-index:0;-webkit-mask-image:radial-gradient(50% 60% at 75% 42%,#000,transparent 72%);mask-image:radial-gradient(50% 60% at 75% 42%,#000,transparent 72%)}
 .wrap>div:first-child>.hero>div:nth-child(3){padding-left:0!important;padding-right:0!important}
 </style><div class="hp mob">
@@ -611,16 +613,16 @@ html{scroll-behavior:smooth}
       <div class="blob" style="width:320px;height:320px;right:-120px;top:240px;background:rgba(139,107,247,.42)"></div>
       <div class="tex dots" style="-webkit-mask-image:radial-gradient(90% 50% at 50% 75%,#000,transparent 80%);mask-image:radial-gradient(90% 50% at 50% 75%,#000,transparent 80%)"></div>
       <div style="position:relative;display:flex;flex-direction:column;gap:12px;padding:20px 18px 6px">
-        <h1 class="h1">Every lost sale has a reason. <span class="grad">TrooCRO finds it.</span></h1>
+        <span class="lp-d2c">Built for D2C brands</span><h1 class="h1">Every lost sale has a reason. <span class="grad">TrooCRO finds it.</span></h1>
         <p style="margin:0;font-size:15px;color:#CFCCD9">Strategists, a barrier engine and dev agents run your CRO program end to end. You decide what goes live.</p>
         <form class="url" data-lt-form novalidate aria-label="Analyze your site">
           <label for="u1" class="m" style="font-size:15px;color:#A68EFA;padding-left:10px">https://</label>
-          <input id="u1" type="text" name="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com" aria-label="Your store link">
+          <input id="u1" type="text" name="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com/products/..." aria-label="Your store link">
           <button type="submit">Analyze your site</button>
         </form>
 <p class="lp-err" data-lt-err role="alert" hidden></p>
         <div style="display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:#A09DAD">
-          <span>Takes about 2 minutes.</span><a href="https://troopod.io/troocro/contact.html">Or book a demo →</a>
+          <span>Paste a product page link, not your homepage. Takes about 3 minutes.</span><a href="https://troopod.io/troocro/contact.html">Or book a demo →</a>
         </div>
         <div class="scan" aria-hidden="true">
           <div class="ring" style="width:220px;height:220px"></div>
@@ -788,7 +790,7 @@ html{scroll-behavior:smooth}
         <p style="margin:0;font-size:15px;color:#CFCCD9">TrooCRO keeps finding the next barrier, fixing it and measuring the lift.</p>
         <form class="url" data-lt-form novalidate aria-label="Analyze your site">
           <label for="u2" class="m" style="font-size:15px;color:#A68EFA;padding-left:10px">https://</label>
-          <input id="u2" type="text" name="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com" aria-label="Your store link">
+          <input id="u2" type="text" name="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com/products/..." aria-label="Your store link">
           <button type="submit">Analyze your site</button>
         </form>
 <p class="lp-err" data-lt-err role="alert" hidden></p>

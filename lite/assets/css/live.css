@@ -28,3 +28,19 @@ html.lp-on { scroll-behavior: smooth; }
 .ag-pin.lt-plock { background: #CFCCD9; color: #0A0A0C; }
 .ag-pin.lt-plock svg { display: block; }
 html.lp-on body{overflow-x:clip}
+/* scan time banner */
+.lt-eta{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin:14px 0 4px;padding:12px 16px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.03);transition:border-color .4s,background .4s}
+.lt-eta-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lt-eta-t b{font-size:15px;font-weight:600;color:#F4F3F8}
+.lt-eta-t span{font-size:13px;color:#A09DAD}
+.lt-eta-b{flex:0 0 auto;font:inherit;font-size:13px;font-weight:500;color:#CDBFFC;background:rgba(139,107,247,.12);border:1px solid rgba(139,107,247,.45);border-radius:999px;padding:7px 14px;cursor:pointer}
+.lt-eta-b:hover:not([disabled]){background:rgba(139,107,247,.22)}
+.lt-eta-b[disabled]{cursor:default;opacity:.85}
+.lt-eta.over{border-color:rgba(139,107,247,.6);background:rgba(139,107,247,.1);animation:ltEta 2.4s ease-in-out infinite;cursor:pointer}
+.lt-eta.over .lt-eta-t b{color:#CDBFFC}
+.lt-eta.ready{border-color:rgba(74,222,128,.45);background:rgba(74,222,128,.07);animation:none}
+.lt-eta-t b.in{animation:ltEtaIn .45s ease both}
+@keyframes ltEta{0%,100%{box-shadow:0 0 0 0 rgba(139,107,247,0)}50%{box-shadow:0 0 0 6px rgba(139,107,247,.14)}}
+@keyframes ltEtaIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.lt-eta.over,.lt-eta-t b.in{animation:none}}
+@media (max-width:860px){.ag2 .ag-right .lt-eta{order:1;margin-top:0}}

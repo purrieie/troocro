@@ -70,7 +70,14 @@
           var err = form.nextElementSibling && form.nextElementSibling.hasAttribute("data-lt-err") ? form.nextElementSibling : null;
           var url = cleanUrl($("input", form).value);
           if (!url) { if (err) { err.textContent = "Paste the full link of one product page."; err.hidden = false; } return; }
-          if (err) err.hidden = true;
+          var u0 = new URL(url), home = u0.pathname.replace(/\/+$/, "") === "" && !u0.search;
+          if (home && form.getAttribute("data-warned") !== url) {
+            form.setAttribute("data-warned", url);
+            if (err) { err.textContent = "That looks like your homepage. Paste one product page link, the page with the Add to cart button. Press Analyze again to run the homepage anyway."; err.classList.add("lp-warn"); err.hidden = false; }
+            var inp = $("input", form); if (inp) { inp.focus(); inp.select && inp.select(); }
+            return;
+          }
+          if (err) { err.hidden = true; err.classList.remove("lp-warn"); }
           landingOn(false); begin(url);
         });
       });
@@ -92,7 +99,7 @@
   function landingError(reason) {
     roots().forEach(function (root) {
       var f = root.querySelector("[data-lt-form]"), err = f && f.nextElementSibling;
-      if (err && err.hasAttribute("data-lt-err")) { err.textContent = reason; err.hidden = false; }
+      if (err && err.hasAttribute("data-lt-err")) { err.textContent = reason; err.classList.remove("lp-warn"); err.hidden = false; }
       var inp = f && f.querySelector("input"); if (inp && URL0) inp.value = URL0.replace(/^https?:\/\//, "");
     });
   }
@@ -682,20 +689,57 @@
       '<div class="ag-nowcheck" data-ag-nowcheck hidden><div><span>Now checking</span><b data-ag-nc-t></b></div><em data-ag-nc-a></em></div></div>' +
       '<div class="ag-right"><div class="ag-top"><div><span class="eyebrow">TrooCRO agents at work</span><h2 class="h2" id="an-scan-title"><span data-s-verb>Reading</span> <b>' + esc(host) + '</b></h2></div>' +
       '<div class="ag-top-r"><span class="ag-pill an-tag live" data-s-status>Scanning</span><span class="ag-pill" data-s-time>0:00</span><span class="ag-pill" data-s-pct>0% done</span></div></div>' +
+      '<div class="lt-eta" data-eta><div class="lt-eta-t"><b data-eta-h>Usually takes around 3 minutes</b><span data-eta-s>Keep this tab open, or come back to this link later. The audit keeps running.</span></div>' +
+      '<button type="button" class="lt-eta-b" data-eta-n>Notify me when it is ready</button></div>' +
       '<div class="ag-prog" role="progressbar" aria-label="Scan progress" aria-valuemin="0" aria-valuemax="100" data-s-barwrap><i data-s-bar></i></div>' +
       '<section class="ag-team an-spot" aria-label="Your agents"><div class="ag-team-h"><b>Your agents</b><span class="an-label" data-ag-active>Starting</span></div><div class="ag-roster">' +
       AGENTS.map(function (a) { return '<div class="ag-a" data-ag="' + a.id + '" style="--c:' + a.c + '" title="' + esc(a.role) + '"><div class="ag-a-t"><span class="ag-av"><b>' + esc(a.name.charAt(0)) + '</b><i></i></span><b class="ag-nm">' + esc(a.name) + '</b></div><span class="ag-st">Queued</span><i class="ag-pb"><em data-ag-pb></em></i><div class="ag-a-s" data-ag-s>' + esc(a.role) + "</div></div>"; }).join("") +
       '</div><div class="ag-nowrow" data-ag-now aria-live="polite" hidden></div></section><div class="ag-log an-spot"><div class="ag-log-h"><b>Progress</b></div><ol data-ag-log aria-live="polite"></ol></div>' +
-      '<p class="an-note lt-scan-note">This takes about 3 minutes. You can close this tab and open this link again later; the audit keeps running.</p></div></div></div></section>';
+      '</div></div></div></section>';
     doc.body.setAttribute("data-an-view", "scan"); doc.body.removeAttribute("data-view"); window.scrollTo(0, 0);
     t0 = Date.now();
     SH = { st: {}, at: {}, lastDone: 0, target: { reader: "run", speed: "run" }, done: false, page: null };
     clearInterval(tickT);
-    tickT = setInterval(function () { var e = $("[data-s-time]"); if (!e) return clearInterval(tickT); e.textContent = fmt((Date.now() - t0) / 1000) + " elapsed"; }, 500);
+    tickT = setInterval(function () { var e = $("[data-s-time]"); if (!e) return clearInterval(tickT); e.textContent = fmt((Date.now() - t0) / 1000) + " elapsed"; eta(); }, 500);
+    var nb = $("[data-eta-n]"); if (nb) nb.addEventListener("click", function () { wantNotify(nb); });
+    if (NOTIFY && nb) { nb.textContent = "We will let you know"; nb.disabled = true; }
     logLine(AGI.reader, "Started reading your page", "", true);
     clearInterval(showT); showT = setInterval(step, 500);
     clearInterval(curT); CAM = { q: Promise.resolve(), at: {} };
     step(); mountView(); setTimeout(function () { AGENTS.forEach(function (a) { if (SH && SH.st[a.id] !== "run") park(a.id); }); }, 50);
+  }
+  /* the time banner: around 3 minutes, then "hold tight" lines that change every few seconds */
+  var HOLD = ["Hold tight, you're almost there.", "Almost done. Writing up your fixes.", "Hold tight, we're almost done.", "Final checks on your report.", "Nearly there. Putting your fixes in order."];
+  var NOTIFY = false, holdAt = 0, holdI = 0, flashT = null, readyTitle = "";
+  function eta() {
+    var box = $("[data-eta]"); if (!box || !SH) return;
+    var h = $("[data-eta-h]", box), s = $("[data-eta-s]", box), secs = (Date.now() - t0) / 1000;
+    if (SH.finished) { box.classList.remove("over"); box.classList.add("ready"); h.textContent = "Done. Opening your report."; s.textContent = "Took " + fmt(secs) + "."; return; }
+    doc.title = "Scanning " + fmt(secs) + " | TrooCRO Lite";
+    if (secs < 180) return;
+    if (!box.classList.contains("over")) { box.classList.add("over"); holdAt = 0; s.textContent = "This page is taking a little longer than usual. Your report is nearly written."; box.onclick = function (e) { if (!e.target.closest("button")) holdAt = 0; }; }
+    if (Date.now() - holdAt >= 6000) {
+      holdAt = Date.now(); h.classList.remove("in"); void h.offsetWidth;
+      h.textContent = HOLD[holdI++ % HOLD.length]; h.classList.add("in");
+    }
+  }
+  function wantNotify(btn) {
+    NOTIFY = true; btn.disabled = true;
+    var said = function (ok) { btn.textContent = ok ? "We will notify you" : "We will flag this tab"; };
+    try {
+      if (win.Notification && Notification.permission === "granted") return said(true);
+      if (win.Notification && Notification.permission !== "denied") { btn.textContent = "Allow notifications…"; var r = Notification.requestPermission(function (p) { said(p === "granted"); }); if (r && r.then) r.then(function (p) { said(p === "granted"); }); return; }
+    } catch (e) {}
+    said(false);
+  }
+  function notifyReady() {
+    if (!NOTIFY || !doc.hidden) return;
+    try { if (win.Notification && Notification.permission === "granted") { var n = new Notification("Your TrooCRO report is ready", { body: hostOf(URL0) || "" }); n.onclick = function () { win.focus(); n.close(); }; } } catch (e) {}
+    clearInterval(flashT); var on = false;
+    flashT = setInterval(function () {
+      if (!doc.hidden) { clearInterval(flashT); doc.title = readyTitle || "TrooCRO Lite"; return; }
+      doc.title = (on = !on) ? "Report ready" : "TrooCRO Lite";
+    }, 1000);
   }
   /* where the server says each agent may be */
   function target(j) {
@@ -718,7 +762,7 @@
       if (next) { setAg(next.id, "done"); SH.lastDone = now; }
     }
     if (SH.done && AGENTS.every(function (a) { return S[a.id] === "done"; }) && !SH.finished) {
-      SH.finished = true; clearInterval(curT);
+      SH.finished = true; clearInterval(curT); eta(); notifyReady();
       var s = $("[data-s-status]"); if (s) { s.textContent = "Done"; s.classList.remove("live"); }
       var sw = $("[data-ag-sweep]"); if (sw) sw.classList.remove("on");
       var nc = $("[data-ag-nowcheck]"); if (nc) nc.hidden = true;
@@ -796,7 +840,7 @@
     if (!P.url) P.url = URL0;
     REPORT.header = REPORT.header || {};
     window.LTLedger.report(tab || "cro", QA, REPORT);
-    doc.title = (P.brand ? P.brand + ": " : "") + "page audit | TrooCRO Lite";
+    doc.title = readyTitle = (P.brand ? P.brand + ": " : "") + "page audit | TrooCRO Lite";
   }
 
   /* ledger.js calls these from the report */

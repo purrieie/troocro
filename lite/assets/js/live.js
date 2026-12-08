@@ -27,9 +27,16 @@
     get: function (k) { try { return JSON.parse(localStorage.getItem("lt:" + k) || "null"); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem("lt:" + k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
   };
+  /* prices in the store's own currency (read from the page); the question options are rupee bands converted for display */
+  var CURR = "INR", SYM = { USD: "$", GBP: "£", EUR: "€", AUD: "A$", CAD: "C$", SGD: "S$", NZD: "NZ$" };
+  var FX = { INR: 1, USD: 84, AED: 22.9, SAR: 22.4, QAR: 23, OMR: 218, KWD: 274, BHD: 223, GBP: 107, EUR: 91, SGD: 63, AUD: 55, CAD: 61, NZD: 50, MYR: 19, NPR: 0.63, LKR: 0.28, BDT: 0.7 };
   var money = function (n) {
     if (n == null || !isFinite(n)) return "–";
     var a = Math.abs(n);
+    if (CURR !== "INR") {
+      var sy = SYM[CURR] || CURR + " ", v = a >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : a >= 1e4 ? Math.round(n / 1e3) + "K" : Math.round(n).toLocaleString("en-US");
+      return sy + v;
+    }
     if (a >= 1e7) return "₹" + (Math.round(n / 1e5) / 100).toFixed(2).replace(/\.?0+$/, "") + " crore";
     if (a >= 1e5) return "₹" + (Math.round(n / 1e3) / 100).toFixed(2).replace(/\.?0+$/, "") + " lakh";
     return "₹" + Math.round(n).toLocaleString("en-IN");
@@ -38,7 +45,20 @@
   /* ---------------- state ---------------- */
   var URL0 = "", PEEK = null, JOB = null, REPORT = null, startP = null;
   var CATS = ["Beauty & Personal Care", "Fashion & Apparel", "Jewellery & Accessories", "Health & Wellness", "Food & Beverages", "Home & Living", "Electronics & Gadgets", "Baby & Kids", "Pet Care", "Sports & Fitness", "Games & Toys"];
-  var bandOf = function (p) { return !p ? null : p < 500 ? "< ₹500" : p < 2000 ? "₹500–₹2,000" : p < 5000 ? "₹2,000–₹5,000" : "₹5,000+"; };
+  var bandOf = function (p) { if (!p) return null; p = p * (FX[CURR] || 1); return p < 500 ? "< ₹500" : p < 2000 ? "₹500–₹2,000" : p < 5000 ? "₹2,000–₹5,000" : "₹5,000+"; };
+  /* the revenue and order-value questions in the store's currency: values sent are in that currency, the band keys stay the same */
+  var REV_INR = [["300000", null, 500000], ["1250000", 500000, 2000000], ["6000000", 2000000, 10000000], ["30000000", 10000000, 50000000], ["75000000", 50000000, null]];
+  var AOV_INR = [["< ₹500", null, 500], ["₹500–₹2,000", 500, 2000], ["₹2,000–₹5,000", 2000, 5000], ["₹5,000+", 5000, null]];
+  function localiseQs() {
+    var f = FX[CURR] || 1, nice = function (x) { var v = x / f, m = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1)); return Math.round(v / m) * m; };
+    var label = function (lo, hi) { return lo == null ? "Under " + money(nice(hi)) : hi == null ? "Over " + money(nice(lo)) : money(nice(lo)) + " to " + money(nice(hi)); };
+    var rq = Q("revenue"), aq = Q("aovBand");
+    if (!rq.inr) { rq.inr = { opts: rq.opts, sub: rq.sub }; aq.inr = { opts: aq.opts }; }
+    if (CURR === "INR") { rq.opts = rq.inr.opts; rq.sub = rq.inr.sub; aq.opts = aq.inr.opts; return; }
+    rq.opts = REV_INR.map(function (r) { return [String(Math.round(+r[0] / f)), label(r[1], r[2])]; }).concat([["", "Not sure"]]);
+    rq.sub = "A rough range is fine. It turns your report into what this page is costing you, in " + CURR + ".";
+    aq.opts = AOV_INR.map(function (r) { return [r[0], label(r[1], r[2])]; });
+  }
   var DET = {}, personas = [], personasFor = "";
   var QS = [
     { id: "category", title: "What do you sell?", sub: "It picks the checks for your category and the benchmark we compare you with.", cols: 3, opts: CATS.map(function (c) { return [c, c]; }).concat([["Other", "Others: fintech, healthtech, agencies, services"]]) },
@@ -106,13 +126,14 @@
   function begin(url) {
     URL0 = url; PEEK = null; JOB = null; REPORT = null; startP = null; DET = {}; personas = []; personasFor = "";
     QA = { buyers: [], competitors: ["", ""] }; mode = "new";
-    SHOT = null; shotAsk = 0;
+    SHOT = null; shotAsk = 0; CURR = "INR"; localiseQs();
     VIEWP = fetchView(url).then(function (v) { if (v && v.html) warmView(v.html); return v; });
     startQuestions(0);
     post("peek", { url: url }).then(function (p) {
       if (URL0 !== url) return;
       if (!p.ok) { PEEK = { failed: true, reason: p.reason }; paintLive(); return; }
       PEEK = p; if (p.url) URL0 = p.url;
+      CURR = String((p.product && p.product.currency) || "INR").toUpperCase(); localiseQs();
       DET = { category: CATS.indexOf(p.category) >= 0 || p.category === "Other" ? p.category : null, aovBand: bandOf(p.product && p.product.price) };
       paintLive();
       if (doc.body.getAttribute("data-an-view") === "questions" && (qi === idx("category") || qi === idx("aovBand"))) renderQ(qi);
@@ -217,11 +238,15 @@
   }
 
   /* ---------------- competitors: one click asks the server, which asks Gemini ---------------- */
+  var COMPS = {};
   function findCompetitors(btn) {
     readComps();
     var note = $("[data-qz-findnote]"); btn.disabled = true; note.textContent = "Looking for the stores your shoppers compare you with…";
     var pr = (PEEK && PEEK.product) || {};
-    post("competitors", { url: URL0, title: pr.title || "", brand: pr.brand || "", category: catNow(), price: pr.price || null, currency: pr.currency || "" }).then(function (j) {
+    /* one lookup per audit: a second click reuses the first answer (the server also keeps it per store for 7 days) */
+    var ask = COMPS[URL0] ? Promise.resolve(COMPS[URL0]) : post("competitors", { url: URL0, title: pr.title || "", brand: pr.brand || "", category: catNow(), price: pr.price || null, currency: pr.currency || "" });
+    ask.then(function (j) {
+      if (j && j.ok && (j.competitors || []).length) COMPS[URL0] = j;
       btn.disabled = false;
       var list = (j && j.competitors) || [];
       if (!j.ok || !list.length) { note.textContent = j.reason || "We couldn't find any this time. Add them yourself, or skip."; return; }

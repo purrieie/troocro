@@ -19,9 +19,15 @@
   var P, price, PIL, CU, UI, SP, DET, personas, COV, FAIL, JUDGED, MISS, PART, POOR, GOOD, SHOTS;
   var CATS = ["Beauty & Personal Care", "Fashion & Apparel", "Jewellery & Accessories", "Health & Wellness", "Food & Beverages", "Home & Living", "Electronics & Gadgets", "Baby & Kids", "Pet Care", "Sports & Fitness", "Games & Toys"];
   var bandOf = function (p) { return !p ? null : p < 500 ? "< ₹500" : p < 2000 ? "₹500–₹2,000" : p < 5000 ? "₹2,000–₹5,000" : "₹5,000+"; };
+  /* amounts are shown in the store's own currency: rupees in lakh and crore, anything else with its own symbol */
+  var CURR = "INR", SYM = { USD: "$", GBP: "£", EUR: "€", AUD: "A$", CAD: "C$", SGD: "S$", NZD: "NZ$" };
   var money = function (n) {
     if (n == null || !isFinite(n)) return "–";
     var a = Math.abs(n);
+    if (CURR !== "INR") {
+      var sy = SYM[CURR] || CURR + " ", v = a >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : a >= 1e4 ? Math.round(n / 1e3) + "K" : Math.round(n).toLocaleString("en-US");
+      return sy + v;
+    }
     if (a >= 1e7) return "₹" + (Math.round(n / 1e5) / 100).toFixed(2).replace(/\.?0+$/, "") + " crore";
     if (a >= 1e5) return "₹" + (Math.round(n / 1e3) / 100).toFixed(2).replace(/\.?0+$/, "") + " lakh";
     return "₹" + Math.round(n).toLocaleString("en-IN");
@@ -45,7 +51,7 @@
   /* ---------------- money (same rules the live Lite runs on the server) ---------------- */
   var BAND_MID = { "< ₹500": 400, "₹500–₹2,000": 1200, "₹2,000–₹5,000": 3200, "₹5,000+": 7500 };
   function math() {
-    if (R.money) { var S = R.money; S.lift = S.lift || {}; return S; } /* live: the server works the money out */
+    if (R.money) { var S = R.money; if (S.hidden) return null; S.lift = S.lift || {}; return S; } /* live: the server works the money out */
     var cat = cur(QS[0]) || "Other", band = cur(QS[2]) || bandOf(price);
     var met = cnt(CU.met), part = cnt(CU.partial), miss = cnt(CU.missing), tot = met + part + miss;
     var settled = tot ? (met + 0.5 * part) / tot * 100 : null;
@@ -61,7 +67,7 @@
 
   /* ---------------- shared report parts ---------------- */
   function bind(d) {
-    R = d; P = R.product || {}; price = +P.price || 0; PIL = R.pillars || {}; CU = PIL.customer || {}; UI = PIL.ui || {}; SP = PIL.speed || {};
+    R = d; P = R.product || {}; price = +P.price || 0; CURR = String((R.money && R.money.currency) || P.currency || "INR").toUpperCase(); PIL = R.pillars || {}; CU = PIL.customer || {}; UI = PIL.ui || {}; SP = PIL.speed || {};
     DET = { category: CATS.indexOf(P.category) >= 0 ? P.category : null, aovBand: bandOf(price) };
     personas = ((R.buyers || {}).personas || []).map(function (p, k) { return ["p" + k, p.label, p.worry]; }); QS[7].opts = personas;
     COV = R.coverage || {}; FAIL = +COV.fail || 0; JUDGED = FAIL + (+COV.pass || 0);
@@ -76,7 +82,7 @@
   function head(tab) {
     var meta = ["Page audit", P.brand, price ? money(price) : "", P.category, "Goal: " + String((R.header || {}).goal || "conversion").toLowerCase(), "Device: " + String((R.header || {}).device || "phone").toLowerCase()].filter(Boolean).join("  ·  ");
     var t = function (id, label, val, cls) { return '<button type="button" class="lr-tab' + (tab === id ? " on" : "") + '" data-tab="' + id + '">' + label + ' <em class="' + cls + '">' + val + "</em></button>"; };
-    return '<header class="lr-head"><div class="lr-meta"><span class="lr-dt">' + esc(meta) + '</span><span class="lr-ph">' + esc(["Page audit", P.brand, price ? money(price) : ""].filter(Boolean).join("  ·  ")) + '</span></div><div class="lr-titlerow"><h1>' + (P.logo ? '<span class="lr-logo"><img src="' + esc(P.logo) + '" alt="' + esc(P.brand || "Brand") + '" loading="lazy"></span>' : "") + "<span>" + esc(P.title || "Your product page") + '</span></h1><span class="lr-note">Three separate reads, no combined score</span></div>' +
+    return '<header class="lr-head"><div class="lr-meta"><span class="lr-dt">' + esc(meta) + '</span><span class="lr-ph">' + esc(["Page audit", P.brand, price ? money(price) : ""].filter(Boolean).join("  ·  ")) + '</span></div><div class="lr-titlerow"><h1>' + (P.logo ? '<span class="lr-logo"><img src="' + esc(P.logo) + '" alt="' + esc(P.brand || "Brand") + '" loading="lazy"></span>' : "") + "<span>" + esc(P.title || "Your product page") + '</span></h1></div>' +
       '<nav class="lr-tabs" aria-label="Report reads">' + t("cro", "CRO", MISS + " doubts", "r") + t("design", "Design", (UI.average != null ? UI.average + " / 5" : "–"), tone(UI.average)) + t("speed", "Speed", (SP.score != null ? SP.score + " / 100" : "–"), speedTone(SP.score)) + "</nav></header>";
   }
   function otherReads(tab) {
@@ -136,15 +142,16 @@
     var L = locOf(c, i), shot = "";
     if (L && SHOTS[L.image]) { var bx = boxHtml(L.box, L.kind, L.kind === "add" ? "Add it here" : String(i + 1)); shot = crop(SHOTS[L.image], bx, L.box, zoomable(SHOTS[L.image], bx, "Fix " + (i + 1) + " · phone screen " + (L.screen || L.image + 1)), "On your page  ·  phone screen " + (L.screen || L.image + 1)); }
     var v = c.lift && +c.lift.shown, asked = /\?\s*$/.test(c.why || "");
-    var tag = c.checked ? '<span class="lr-tag g">Double-checked</span>' : c.ai_check ? '<span class="lr-tag p">AI check</span>' : c.from_reviews ? '<span class="lr-tag p">From reviews</span>' : "";
-    var proof = c.lift && c.lift.source ? (/client/i.test(c.lift.label || "") ? "Our client work: " : "") + c.lift.source : "";
-    return '<article class="lr-fix' + (shot ? "" : " noshot") + '">' + (shot ? '<div class="lr-fix-shot">' + shot + "</div>" : "") + '<div class="lr-fix-body"><div class="lr-fix-top"><div><h3><span>0' + (i + 1) + "</span>" + esc(c.title) + "</h3>" + tag + "</div>" +
+    var tag = c.misfit ? '<span class="lr-tag r">AI: doesn\u2019t fit this product</span>' : c.checked ? '<span class="lr-tag g">Double-checked</span>' : c.ai_check ? '<span class="lr-tag p">AI check</span>' : c.from_reviews ? '<span class="lr-tag p">From reviews</span>' : "";
+    var src = c.lift && c.lift.source ? String(c.lift.source) : "";
+    var proof = src ? (/client/i.test(c.lift.label || "") && !/^(Research|Case studies|Client tests?)\b/i.test(src) ? "Our client work: " : "") + src : "";
+    return '<article class="lr-fix' + (shot ? "" : " noshot") + '">' + (shot ? '<div class="lr-fix-shot">' + shot + "</div>" : "") + '<div class="lr-fix-body"><div class="lr-fix-top"><div><h3><span>0' + (i + 1) + "</span>" + esc(c.title) + "</h3>" + tag + (c.misfit && c.misfit_reason ? '<p class="lr-misfit">' + esc(c.misfit_reason) + "</p>" : "") + "</div>" +
       (v ? '<div class="lr-lift"><b>+' + v.toFixed(1) + "%</b><small>" + esc((c.lift.metric || "conversion")) + ", estimated</small></div>" : "") + "</div>" +
       '<div class="lr-grid"><div class="lr-cell r"><span>On the page now</span><p>' + esc(c.evidence) + '</p></div><div class="lr-cell g"><span>What to do</span><p>' + esc(c.change) + "</p></div>" +
       '<div class="lr-cell n"><span>' + (asked ? "Shopper asks" : "Why it matters") + "</span><p>" + esc(c.why) + "</p></div>" + (proof ? '<div class="lr-cell p"><span>Proof</span><p>' + esc(proof) + "</p></div>" : "") + "</div></div></article>";
   }
   function lockedRows(n, from) {
-    var out = ""; for (var k = 0; k < n; k++) out += '<div class="lr-lrow" aria-hidden="true"><span class="lr-lnum">0' + (from + k + 1) + '</span><div class="lr-lthumb' + (k % 2 ? " b" : "") + '"></div><div class="lr-ltxt"><i></i><i class="s"></i></div><span class="lr-llift">+1.5%</span></div>';
+    var out = ""; for (var k = 0; k < n; k++) out += '<div class="lr-lrow" aria-hidden="true"><span class="lr-lnum">0' + (from + k + 1) + '</span><div class="lr-lthumb' + (k % 2 ? " b" : "") + '"></div><div class="lr-ltxt"><i></i><i class="s"></i></div><span class="lr-llift"><i></i></span></div>';
     return '<div class="lr-locked">' + out + '<div class="lr-gate"><span class="lr-gate-ico">' + LOCK + "</span><b>" + n + " more fixes on this page</b><p>You've seen " + from + " of " + (from + n) + ". Book a demo and we'll walk you through the rest.</p><a class=\"lr-btn\" href=\"" + DEMO + '" target="_blank" rel="noopener">Unlock all ' + (from + n) + " fixes</a></div></div>";
   }
   function croTab() {
@@ -155,15 +162,15 @@
     var h = '<div class="lr-cols"><div class="lr-main">';
     h += '<div class="lr-hero"><div>';
     h += '<span class="lr-eye r">Needs attention</span><h2 class="lr-h">You’re <em class="r">failing ' + FAIL + " conversion signals</em> on this page.</h2><p class=\"lr-lead lr-dt\">" + esc(sub) + "</p><p class=\"lr-lead lr-ph\">Every one is a reason a shopper leaves without buying.</p>";
-    h += '<p class="lr-stats lr-dt"><span>' + FAIL + "/" + JUDGED + " signals failing</span><span>CRO " + MISS + " doubts</span>" + (UI.average != null ? "<span>Design " + UI.average + "/5</span>" : "") + (SP.score != null ? "<span>Speed " + SP.score + "/100</span>" : "") + '<span class="d">' + (COV.checks || JUDGED) + " signals checked</span></p>";
+    h += '<p class="lr-stats lr-dt"><span>' + FAIL + "/" + JUDGED + " signals failing</span><span>CRO " + MISS + " doubts</span>" + (UI.average != null ? "<span>Design " + UI.average + "/5</span>" : "") + (SP.score != null ? "<span>Speed " + SP.score + "/100</span>" : "") + '<span class="d">' + JUDGED + " signals judged</span></p>";
     h += "</div>" + (/^https:\/\//.test(P.image || "") ? '<a class="lr-heroimg" href="' + esc(P.url || "#") + '" target="_blank" rel="noopener nofollow" aria-label="Open the product page"><img src="' + esc(P.image) + '" alt="' + esc(P.title || "") + '" loading="lazy"></a>' : "") + "</div>";
-    var LEDGER = "";
+    var LEDGER = R.money && R.money.hidden ? '<section class="lr-ledger"><div class="lr-lhead"><span class="lr-k">Summary</span><span>No money figures on this page</span></div><p class="lr-dim lr-nomoney">' + esc(R.money.why || "") + "</p></section>" : "";
     if (M) {
       var basis = M.revSrc === "you" ? "From the monthly revenue you gave." : "About " + M.vis.toLocaleString("en-IN") + " visitors × " + M.cvr + "% conversion (the " + esc(M.cat) + " benchmark) × " + money(M.aov) + " order value.";
       LEDGER = '<section class="lr-ledger"><div class="lr-lhead"><span class="lr-k">Summary</span><span>What this page is costing you, and what we can win back</span></div>' +
         '<div class="lr-lline"><div><b>Estimated revenue from this page</b><p>' + basis + (M.revSrc === "you" ? "" : ' <button type="button" class="lr-link" data-edit="1">Use my real numbers</button>') + '</p></div><strong>' + money(M.rev) + "<small> / month</small></strong></div>" +
         '<div class="lr-lline r"><div><b>Revenue you’re losing</b><p>This page settles only ' + Math.round(M.settled) + "% of the doubts shoppers have before they buy, so about " + Math.round(M.lossRate * 100) + '% of the sales it could make walk away.</p></div><strong>− ' + money(M.loss) + "<small> / month</small></strong></div>" +
-        '<div class="lr-lline g"><div><b>Revenue we can unlock</b><p>On the same traffic, from the ' + M.nFix + " fixes we found on this page." + (M.lift.source ? " Counted from " + esc(M.lift.source) + (M.lift.measured ? ", where " + esc(M.lift.metric || "add-to-cart") + " rose " + M.lift.measured + "%" : "") + ", taken at the lower end." : "") + '</p><p class="lr-dim">Estimates, not a promise.</p></div><strong>' + (M.upHi > 0 ? "+ " + money(M.upLo) + (M.upHi > M.upLo * 1.05 ? " to " + money(M.upHi) : "") + "<small> / month</small>" : "<small>Not enough evidence to put a number on it</small>") + "</strong></div></section>";
+        '<div class="lr-lline g"><div><b>Revenue we can unlock</b><p>On the same traffic, from the ' + nAll + " fixes we found on this page." + (M.lift.source ? " Counted from " + esc(M.lift.source) + (M.lift.measured ? ", where " + esc(M.lift.metric || "add-to-cart") + " rose " + M.lift.measured + "%" : "") + ", taken at the lower end." : "") + '</p><p class="lr-dim">Estimates, not a promise.</p></div><strong>' + (M.upHi > 0 ? "+ " + money(M.upLo) + (M.upHi > M.upLo * 1.05 ? " to " + money(M.upHi) : "") + "<small> / month</small>" : "<small>Not enough evidence to put a number on it</small>") + "</strong></div></section>";
     }
     var sideCards = "";
     if (CU.main_cause) sideCards += '<div class="lr-side"><span class="lr-k">Main cause</span><b>' + esc(CU.main_cause.label) + "</b><p>" + esc(CU.main_cause.description) + "</p>" + ((CU.next_causes || []).length ? '<small>Also: ' + esc(CU.next_causes.map(function (x) { return x.label.toLowerCase(); }).join(", ")) + "</small>" : "") + "</div>";
@@ -175,9 +182,10 @@
       '<div class="lr-mgrid">' + (CU.main_cause ? '<div><span class="lr-k">Main cause</span><b>' + esc(CU.main_cause.label) + "</b></div>" : "") + (who ? '<div><span class="lr-k">Who buys this</span><b>' + esc(who.label) + "</b></div>" : "") + "</div></section>";
     h += '<div class="lr-dt">' + LEDGER + SIDE + "</div>";
     h += '<section class="lr-sec" id="lr-fix"><div class="lr-sh"><h2>Fix first</h2><span>Ranked by how much each one likely blocks a sale' + (who ? " for " + esc(who.label.toLowerCase()) : "") + ". " + nAll + " fixes, " + open.length + " shown.</span></div>" + open.map(fixCard).join("") + (nLocked ? lockedRows(nLocked, open.length) : "") + "</section>";
-    if (M && M.hi > 0) h += '<div class="lr-liftline"><span>Fixing these ' + Math.min(5, nAll) + " issues could lift " + esc(M.lift.metric || "add-to-cart") + " by</span><b>" + Math.round(M.lo * 100) + " to " + Math.round(M.hi * 100) + "%</b></div>";
+    var pct = function (x) { return Math.round(x * 1000) / 10; };
+    if (M && M.hi > 0) h += '<div class="lr-liftline"><span>Fixing these ' + nAll + " fixes could lift " + esc(M.lift.metric || "add-to-cart") + " by</span><b>" + (pct(M.lo) === pct(M.hi) ? pct(M.lo) : pct(M.lo) + " to " + pct(M.hi)) + "%</b>" + (M.lift.source ? '<small class="lr-liftsrc">Same estimate as the money above, from ' + esc(M.lift.source) + ".</small>" : "") + "</div>";
     h += '<div class="lr-ph"><section class="lr-sec lr-how"><span class="lr-eye">How we got the numbers</span><h2 class="lr-h3">What this page is costing you, and what we can win back</h2>' + LEDGER + "</section>" +
-      '<div class="lr-tiles"><span>' + FAIL + "/" + JUDGED + " signals failing</span><span>" + (COV.checks || JUDGED) + " signals checked</span><span>" + MISS + " questions unanswered</span><span>" + PART + " answered in part</span></div>" + SIDE + "</div>";
+      '<div class="lr-tiles"><span>' + FAIL + "/" + JUDGED + " signals failing</span><span>" + JUDGED + " signals judged (pass or fail)</span><span>" + MISS + " questions unanswered</span><span>" + PART + " answered in part</span></div>" + SIDE + "</div>";
     var dq = function (arr, kind) { return (Array.isArray(arr) ? arr : []).map(function (x) { return '<li class="' + kind + '"><i></i><div><b>' + esc(x.question) + "</b><span>" + esc(x.name || "") + "</span></div></li>"; }).join(""); };
     h += '<section class="lr-sec" id="lr-doubts"><div class="lr-sh"><h2>Buyer doubts</h2></div><p class="lr-sub">' + MISS + " questions the page doesn’t answer yet. " + PART + ' more are answered only in part.</p><ul class="lr-doubts">' + dq(CU.missing, "m") + '</ul><ul class="lr-doubts" data-part hidden>' + dq(CU.partial, "p") + '</ul>' + (PART ? '<button type="button" class="lr-link" data-showpart>Show ' + PART + " answered in part</button>" : "") + "</section>";
     var W = (R.buyers || {}).worries || [];
@@ -254,7 +262,8 @@
   function report(tab) {
     TAB = tab || TAB; ZOOMS = []; clearTimeout(advT);
     var body = TAB === "design" ? designTab() : TAB === "speed" ? speedTab() : croTab();
-    main.innerHTML = '<div class="lr">' + head(TAB) + body + "</div>";
+    var partial = COV.partial ? '<p class="lr-partial" role="note"><b>Partial read.</b> Our real browser could not open this page this time, so this audit is built from the page\'s code alone and on-screen checks are under-counted. Run it again in a few minutes for a full read.</p>' : "";
+    main.innerHTML = '<div class="lr">' + head(TAB) + partial + body + "</div>";
     doc.body.setAttribute("data-view", "report"); doc.body.setAttribute("data-an-view", "report");
     history.replaceState(null, "", location.pathname + location.search + "#report" + (TAB === "cro" ? "" : "-" + TAB));
     window.scrollTo(0, 0);

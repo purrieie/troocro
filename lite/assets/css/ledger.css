@@ -393,3 +393,12 @@ body[data-view="report"] .site-header { top: 0 !important; }
   .lr-tab:hover { border-color: rgba(139,107,247,.55); color: #fff; }
   .lr-tab.on { background: #1C1633; border-color: #8B6BF7; color: #fff; box-shadow: 0 0 0 3px rgba(139,107,247,.16); }
 }
+/* partial read, misfit tag, lift source */
+.lr-partial { margin: 14px 0 0; padding: 12px 16px; border: 1px solid rgba(245,196,107,.45); border-radius: 12px; background: rgba(245,196,107,.08); color: #F1DDB0; font-size: 14px; line-height: 1.5; }
+.lr-partial b { color: #F5C46B; }
+.lr-tag.r { color: #EF6B57; border: 1px solid rgba(239,107,87,.45); background: rgba(239,107,87,.1); padding: 2px 8px; border-radius: 999px; }
+.lr-misfit { margin: 6px 0 0; font-size: 13px; color: #A09DAD; }
+.lr-liftsrc { display: block; flex-basis: 100%; margin-top: 4px; font-size: 12.5px; color: #A09DAD; }
+.lr-llift i { display: block; width: 60px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); }
+.lr-liftline { flex-wrap: wrap; }
+.lr-nomoney { padding: 4px 0 8px; font-size: 14px; }

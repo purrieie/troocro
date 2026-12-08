@@ -1004,5 +1004,11 @@
     URL0 = saved.url || ""; if (saved.qa) QA = saved.qa; if (saved.det) DET = saved.det; RUN = saved.run || "";
     VIEWP = URL0 ? fetchView(URL0) : null;
     scan(); follow(true); autoNotify(false);
-  } else { doc.body.setAttribute("data-an-view", "start"); bindStart(); }
+  } else {
+    doc.body.setAttribute("data-an-view", "start"); bindStart();
+    /* old links and ads: ?url=<page> starts the audit for that page straight away (troopod.io/troocro/analyze.html?url=... lands here) */
+    var uq = null; try { uq = new URLSearchParams(location.search).get("url"); } catch (e) {}
+    var u1 = uq && cleanUrl(uq);
+    if (u1) { roots().forEach(function (r) { var i = r.querySelector("[data-lt-form] input"); if (i) i.value = u1.replace(/^https?:\/\//, ""); }); landingOn(false); begin(u1); }
+  }
 })();

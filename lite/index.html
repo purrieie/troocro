@@ -108,16 +108,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/troocro.css?v=1">
-<link rel="stylesheet" href="assets/css/analyze.css?v=32">
-<link rel="stylesheet" href="assets/css/audit.css?v=32">
-<link rel="stylesheet" href="assets/css/report.css?v=32">
-<link rel="stylesheet" href="assets/css/lite.css?v=32">
-<link rel="stylesheet" href="assets/css/preview.css?v=32">
-<link rel="stylesheet" href="assets/css/ledger.css?v=32">
-<link rel="stylesheet" href="assets/css/live.css?v=32">
+<link rel="stylesheet" href="assets/css/analyze.css?v=33">
+<link rel="stylesheet" href="assets/css/audit.css?v=33">
+<link rel="stylesheet" href="assets/css/report.css?v=33">
+<link rel="stylesheet" href="assets/css/lite.css?v=33">
+<link rel="stylesheet" href="assets/css/preview.css?v=33">
+<link rel="stylesheet" href="assets/css/ledger.css?v=33">
+<link rel="stylesheet" href="assets/css/live.css?v=33">
 <script src="assets/js/site.js?v=1" defer></script>
-<script src="assets/js/ledger.js?v=32" defer></script>
-<script src="assets/js/live.js?v=32" defer></script>
+<script src="assets/js/ledger.js?v=33" defer></script>
+<script src="assets/js/live.js?v=33" defer></script>
 <script src="https://troopod.io/js/demo-popup.js?v=20261208" defer></script>
 <script src="assets/js/lp-demo.js?v=1" defer></script>
 <script src="assets/js/consent-banner.js?v=1" defer></script>
@@ -415,6 +415,8 @@ html{scroll-behavior:smooth}
     </div>
   </div>
 
+  <div id="evidence" style="display:flex;flex-direction:column;gap:24px"><div><span class="k">Why you can trust the report</span><h2 class="h2" style="margin-top:10px">Every finding is backed by data, <span class="dim">not opinion.</span></h2></div><div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px"><div class="card lift" style="padding:30px;display:flex;flex-direction:column;gap:8px;background:radial-gradient(90% 90% at 100% 0%,rgba(139,107,247,.4),transparent 60%),#18122E;border-color:rgba(139,107,247,.4)"><div class="grad" style="font-size:96px;font-weight:600;letter-spacing:-.05em;line-height:1">1,000+</div><div style="font-size:20px">conversion signals</div><p style="margin:auto 0 0;padding-top:14px;font-size:16px;color:#CFCCD9">Every page is checked against more than 1,000 signals. Each one is tied to a doubt that stops a shopper from buying.</p></div><div class="card lift pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">01</span><span style="color:#A09DAD">Benchmarks</span></div><div class="t">Every fix is backed by proof</div><p>Each fix comes with the lift it can bring, from our own tests with D2C brands, published research and vendor studies.</p></div><div class="card lift pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">02</span><span style="color:#A09DAD">Always learning</span></div><div class="t">Gets sharper with every run</div><p>The agent learns from every page it reads, so each audit is better informed than the last.</p></div></div></div>
+
   <div id="how" style="position:relative;display:flex;flex-direction:column;gap:20px">
     <input class="sr" type="radio" name="st" id="s1" aria-label="Step 1, Diagnose"><input class="sr" type="radio" name="st" id="s2" aria-label="Step 2, Find the barriers" checked><input class="sr" type="radio" name="st" id="s3" aria-label="Step 3, Design the fix"><input class="sr" type="radio" name="st" id="s4" aria-label="Step 4, Build and QA"><input class="sr" type="radio" name="st" id="s5" aria-label="Step 5, Measure and learn">
     <div class="how" style="display:flex;flex-wrap:wrap;gap:28px 40px;align-items:stretch">
@@ -422,7 +424,7 @@ html{scroll-behavior:smooth}
         <span class="k">How it works</span>
         <h2 class="h2" style="margin:10px 0 18px">You own the revenue goal. <span class="dim">We own the execution.</span></h2>
         <label class="lb l1" for="s1"><span class="m" style="color:#A68EFA;font-size:14px">01</span><span><span class="t">Diagnose</span><p class="d">Six modules score your business fundamentals, traffic, UI and funnel to find the one constraint that matters most.</p></span></label>
-        <label class="lb l2" for="s2"><span class="m" style="color:#A68EFA;font-size:14px">02</span><span><span class="t">Find the barriers</span><p class="d">Every page is checked against 937 signals, and each failure is tagged to a buyer barrier and a root cause.</p></span></label>
+        <label class="lb l2" for="s2"><span class="m" style="color:#A68EFA;font-size:14px">02</span><span><span class="t">Find the barriers</span><p class="d">Every page is checked against 1,000+ signals, and each failure is tagged to a buyer barrier and a root cause.</p></span></label>
         <label class="lb l3" for="s3"><span class="m" style="color:#A68EFA;font-size:14px">03</span><span><span class="t">Design the fix</span><p class="d">Each failure maps to a fix from our playbook, designed in your brand and approved by you.</p></span></label>
         <label class="lb l4" for="s4"><span class="m" style="color:#A68EFA;font-size:14px">04</span><span><span class="t">Build &amp; QA</span><p class="d">Dev agents build the change on your live store and test it on every device before it ships.</p></span></label>
         <label class="lb l5" for="s5"><span class="m" style="color:#A68EFA;font-size:14px">05</span><span><span class="t">Measure &amp; learn</span><p class="d">Results are checked at 45 and 90 days and logged, so the next round starts smarter.</p></span></label>
@@ -537,7 +539,7 @@ html{scroll-behavior:smooth}
 
   <div style="display:flex;flex-direction:column;gap:18px">
     <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 32px">
-      <div style="font-size:26px;font-weight:600;letter-spacing:-.02em">Built to protect your store.</div>
+      <div style="font-size:26px;font-weight:600;letter-spacing:-.02em">What you can count on.</div>
       <div class="m" style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#CFCCD9;align-items:center;width:100%;margin-top:6px"><span style="color:#A09DAD;font-family:'DM Sans',sans-serif;font-size:14px;flex:0 0 100%;margin-bottom:4px">Works with the stack you already run</span><span class="itile"><svg viewBox="0 0 20 20"><path d="M13.6 4.1c0-.1-.1-.1-.2-.1l-1.4-.1-1-1.1c-.1-.1-.3-.1-.4 0l-.5.2C9.8 2.3 9.4 2 8.8 2c-1.3 0-2 1.7-2.2 2.5l-1 .3c-.3.1-.3.1-.4.4L4 13.5 11 15l3.6-.8L13.6 4.1ZM10 3.4l-1 .3V3.5c0-.5-.1-.8-.2-1 .5 0 .9.4 1.2.9Z" fill="#95BF47"/></svg>Shopify</span><span class="itile"><svg viewBox="0 0 20 20"><rect x="12" y="3" width="4" height="14" rx="2" fill="#F9AB00"/><rect x="7" y="8" width="4" height="9" rx="2" fill="#E37400"/><circle cx="4.5" cy="15" r="2" fill="#E37400"/></svg>Google Analytics 4</span><span class="itile"><svg viewBox="0 0 20 20"><path d="m10 2 8 8-8 8-8-8 8-8Z" fill="#4285F4"/><path d="m10 6 4 4-4 4-4-4 4-4Z" fill="#fff" opacity=".85"/></svg>Tag Manager</span><span class="itile"><svg viewBox="0 0 20 20"><rect x="2" y="2" width="7" height="7" fill="#F25022"/><rect x="11" y="2" width="7" height="7" fill="#7FBA00"/><rect x="2" y="11" width="7" height="7" fill="#00A4EF"/><rect x="11" y="11" width="7" height="7" fill="#FFB900"/></svg>Microsoft Clarity</span><span class="itile"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#0CCE6B" stroke-width="2"/><path d="m10 10 3.5-3.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>PageSpeed Insights</span><span class="itile"><svg viewBox="0 0 20 20"><path d="M3 12c0-3 1.6-6 3.7-6 1.5 0 2.5 1.4 3.3 3 .8-1.6 1.8-3 3.3-3C15.4 6 17 9 17 12c0 1.6-.8 2.6-1.9 2.6-1.4 0-2.4-1.8-3.4-3.8L10 8.4l-1.7 2.4c-1 2-2 3.8-3.4 3.8C3.8 14.6 3 13.6 3 12Z" fill="none" stroke="#0081FB" stroke-width="1.6"/></svg>Meta Ads</span><span class="itile"><svg viewBox="0 0 20 20"><path d="m7.5 3 6.5 11.3" stroke="#FBBC04" stroke-width="3.4" stroke-linecap="round"/><path d="M7.5 3 2.8 11.2" stroke="#4285F4" stroke-width="3.4" stroke-linecap="round"/><circle cx="4" cy="15" r="2.1" fill="#34A853"/></svg>Google Ads</span></div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 28px;border-top:1px solid rgba(255,255,255,.14)">
@@ -553,7 +555,7 @@ html{scroll-behavior:smooth}
       <div class="blob" style="width:600px;height:400px;left:50%;top:-220px;margin-left:-300px;background:rgba(139,107,247,.55)"></div>
       <div class="tex dots" style="-webkit-mask-image:radial-gradient(60% 90% at 50% 0%,#000,transparent 75%);mask-image:radial-gradient(60% 90% at 50% 0%,#000,transparent 75%)"></div>
       <div style="position:relative;padding:72px 32px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px">
-        <h2 class="h2" style="font-size:56px;max-width:760px">A store that gets better <span class="grad">every week.</span></h2>
+        <h2 class="h2" style="font-size:56px;max-width:760px">A store that gets better <span class="grad">continuously.</span></h2>
         <p style="margin:0;font-size:17px;color:#CFCCD9;max-width:520px">TrooCRO keeps finding the next barrier, fixing it and measuring the lift. Paste a product page link to start.</p>
         <form class="url" data-lt-form novalidate aria-label="Analyze your site">
           <label for="u2" class="m" style="font-size:15px;color:#A68EFA">https://</label>
@@ -750,6 +752,8 @@ html{scroll-behavior:smooth}
     </div>
   </div>
 
+  <div id="evidence" style="display:flex;flex-direction:column;gap:14px"><div><span class="k">Why you can trust the report</span><h2 class="h2" style="margin-top:10px">Every finding is backed by data, <span class="dim">not opinion.</span></h2></div><div style="display:grid;grid-template-columns:1fr;gap:14px"><div class="card lift" style="padding:24px;display:flex;flex-direction:column;gap:8px;background:radial-gradient(90% 90% at 100% 0%,rgba(139,107,247,.4),transparent 60%),#18122E;border-color:rgba(139,107,247,.4)"><div class="grad" style="font-size:64px;font-weight:600;letter-spacing:-.05em;line-height:1">1,000+</div><div style="font-size:18px">conversion signals</div><p style="margin:auto 0 0;padding-top:14px;font-size:16px;color:#CFCCD9">Every page is checked against more than 1,000 signals. Each one is tied to a doubt that stops a shopper from buying.</p></div><div class="card lift pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">01</span><span style="color:#A09DAD">Benchmarks</span></div><div class="t">Every fix is backed by proof</div><p>Each fix comes with the lift it can bring, from our own tests with D2C brands, published research and vendor studies.</p></div><div class="card lift pc"><div class="m" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#A68EFA">02</span><span style="color:#A09DAD">Always learning</span></div><div class="t">Gets sharper with every run</div><p>The agent learns from every page it reads, so each audit is better informed than the last.</p></div></div></div>
+
   <div id="how" style="position:relative;display:flex;flex-direction:column;gap:14px">
     <input class="sr" type="radio" name="st" id="s1" aria-label="Step 1, Diagnose"><input class="sr" type="radio" name="st" id="s2" aria-label="Step 2, Find the barriers" checked><input class="sr" type="radio" name="st" id="s3" aria-label="Step 3, Design the fix"><input class="sr" type="radio" name="st" id="s4" aria-label="Step 4, Build and QA"><input class="sr" type="radio" name="st" id="s5" aria-label="Step 5, Measure and learn">
     <div class="how" style="display:flex;flex-direction:column;gap:14px">
@@ -763,7 +767,7 @@ html{scroll-behavior:smooth}
         <label class="lb l5" for="s5"><span class="m" style="color:#A68EFA;font-size:12px">05</span><span class="t">Measure &amp; learn</span></label>
       </div>
       <p class="dd d1"><b>Diagnose</b>Six modules score your business fundamentals, traffic, UI and funnel to find the one constraint that matters most.</p>
-      <p class="dd d2"><b>Find the barriers</b>Every page is checked against 937 signals, and each failure is tagged to a buyer barrier and a root cause.</p>
+      <p class="dd d2"><b>Find the barriers</b>Every page is checked against 1,000+ signals, and each failure is tagged to a buyer barrier and a root cause.</p>
       <p class="dd d3"><b>Design the fix</b>Each failure maps to a fix from our playbook, designed in your brand and approved by you.</p>
       <p class="dd d4"><b>Build &amp; QA</b>Dev agents build the change on your live store and test it on every device before it ships.</p>
       <p class="dd d5"><b>Measure &amp; learn</b>Results are checked at 45 and 90 days and logged, so the next round starts smarter.</p>
@@ -871,7 +875,7 @@ html{scroll-behavior:smooth}
   </div>
 
   <div style="display:flex;flex-direction:column;gap:14px">
-    <h2 class="h2" style="font-size:26px">Built to protect your store.</h2>
+    <h2 class="h2" style="font-size:26px">What you can count on.</h2>
     <div style="border-top:1px solid rgba(255,255,255,.14)">
       <div class="tp"><div>You approve every change</div><p>Nothing reaches your shoppers until you sign off on it.</p></div>
       <div class="tp"><div>Every fix traces to a buyer barrier</div><p>Each change links back to the barrier and root cause it answers, so you know why it should work.</p></div>
@@ -886,7 +890,7 @@ html{scroll-behavior:smooth}
     <div class="hero" style="background:#18122E;border-color:rgba(139,107,247,.45)">
       <div class="blob" style="width:360px;height:260px;left:50%;top:-150px;margin-left:-180px;background:rgba(139,107,247,.55)"></div>
       <div style="position:relative;padding:40px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px">
-        <h2 class="h2" style="font-size:34px">A store that gets better <span class="grad">every week.</span></h2>
+        <h2 class="h2" style="font-size:34px">A store that gets better <span class="grad">continuously.</span></h2>
         <p style="margin:0;font-size:15px;color:#CFCCD9">TrooCRO keeps finding the next barrier, fixing it and measuring the lift.</p>
         <form class="url" data-lt-form novalidate aria-label="Analyze your site">
           <label for="u2" class="m" style="font-size:15px;color:#A68EFA;padding-left:10px">https://</label>

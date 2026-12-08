@@ -98,3 +98,4 @@
 .an-proof .label b { color: #fff; font-weight: 500; }
 .an-proof .marquee img { height: 24px; } .an-proof .marquee img.tall { height: 34px; }
 .lt-sprite { position: absolute; }
+.foot-legal { display: flex; gap: 16px; flex-wrap: wrap; }

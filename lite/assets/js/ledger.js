@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var doc = document, R = null, BM = window.LT_BENCH || {}, LOCS = window.LT_LOCS || {};
-  var DEMO = "https://calendly.com/nj-troopod/troopod-demo";
+  var DEMO_ATTR = function (c) { return 'href="#book-demo" data-book-demo data-cta="' + c + '"'; }; /* the site-wide Book a demo form (troopod.io /js/demo-popup.js); never a direct calendar link */
   var $ = function (s, r) { return (r || doc).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || doc).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -16,7 +16,7 @@
   var LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg>';
   var ARROW = "→";
 
-  var P, price, PIL, CU, UI, SP, DET, personas, COV, FAIL, JUDGED, MISS, PART, POOR, GOOD, SHOTS;
+  var P, price, PIL, CU, UI, SP, DET, personas, COV, FAIL, JUDGED, MISS, PART, POOR, GOOD, SHOTS, LOCKED = false;
   var CATS = ["Beauty & Personal Care", "Fashion & Apparel", "Jewellery & Accessories", "Health & Wellness", "Food & Beverages", "Home & Living", "Electronics & Gadgets", "Baby & Kids", "Pet Care", "Sports & Fitness", "Games & Toys"];
   var bandOf = function (p) { return !p ? null : p < 500 ? "< ₹500" : p < 2000 ? "₹500–₹2,000" : p < 5000 ? "₹2,000–₹5,000" : "₹5,000+"; };
   /* amounts are shown in the store's own currency: rupees in lakh and crore, anything else with its own symbol */
@@ -72,8 +72,10 @@
     personas = ((R.buyers || {}).personas || []).map(function (p, k) { return ["p" + k, p.label, p.worry]; }); QS[7].opts = personas;
     COV = R.coverage || {}; FAIL = +COV.fail || 0; JUDGED = FAIL + (+COV.pass || 0);
     MISS = cnt(CU.missing); PART = cnt(CU.partial);
-    POOR = Object.keys(SP.rated || {}).filter(function (k) { return SP.rated[k] === "poor"; });
-    GOOD = Object.keys(SP.rated || {}).filter(function (k) { return SP.rated[k] === "good"; });
+    /* a locked report carries the design and speed scores only; the rest arrives after the unlock form */
+    LOCKED = R.unlocked === false;
+    POOR = SP.rated ? Object.keys(SP.rated).filter(function (k) { return SP.rated[k] === "poor"; }) : new Array(+SP.n_poor || 0);
+    GOOD = SP.rated ? Object.keys(SP.rated).filter(function (k) { return SP.rated[k] === "good"; }) : new Array(+SP.n_good || 0);
     SHOTS = (R.fix_shots && R.fix_shots.length ? R.fix_shots : (R.annotations || {}).images) || [];
   }
   var FIELD_WORD = { FAST: "good", AVERAGE: "average", SLOW: "poor" };
@@ -94,7 +96,7 @@
     return '<section class="lr-sec lr-others"><span class="lr-k">The other two reads</span><div class="lr-two">' + cards.join("") + "</div></section>";
   }
   function cta(second) {
-    return '<section class="lr-cta"><div><h2>Want these fixes built for you?</h2><p>TrooCRO builds and tests them on your store.</p></div><div class="lr-cta-b"><a class="lr-btn" href="' + DEMO + '" target="_blank" rel="noopener">Fix it with TrooCRO</a>' + second + "</div></section>";
+    return '<section class="lr-cta"><div><h2>Want these fixes built for you?</h2><p>TrooCRO builds and tests them on your store.</p></div><div class="lr-cta-b"><a class="lr-btn" ' + DEMO_ATTR("report_fixit") + '>Fix it with TrooCRO</a>' + second + "</div></section>";
   }
 
   /* ---------------- phone crops and zoom ---------------- */
@@ -151,11 +153,104 @@
       '<div class="lr-cell n"><span>' + (asked ? "Shopper asks" : "Why it matters") + "</span><p>" + esc(c.why) + "</p></div>" + (proof ? '<div class="lr-cell p"><span>Proof</span><p>' + esc(proof) + "</p></div>" : "") + "</div></div></article>";
   }
   function lockedRows(n, from) {
-    var out = ""; for (var k = 0; k < n; k++) out += '<div class="lr-lrow" aria-hidden="true"><span class="lr-lnum">0' + (from + k + 1) + '</span><div class="lr-lthumb' + (k % 2 ? " b" : "") + '"></div><div class="lr-ltxt"><i></i><i class="s"></i></div><span class="lr-llift"><i></i></span></div>';
-    return '<div class="lr-locked">' + out + '<div class="lr-gate"><span class="lr-gate-ico">' + LOCK + "</span><b>" + n + " more fixes on this page</b><p>You've seen " + from + " of " + (from + n) + ". Book a demo and we'll walk you through the rest.</p><a class=\"lr-btn\" href=\"" + DEMO + '" target="_blank" rel="noopener">Unlock all ' + (from + n) + " fixes</a></div></div>";
+    var out = ""; for (var k = 0; k < Math.min(n, 4); k++) out += '<div class="lr-lrow" aria-hidden="true"><span class="lr-lnum">0' + (from + k + 1) + '</span><div class="lr-lthumb' + (k % 2 ? " b" : "") + '"></div><div class="lr-ltxt"><i></i><i class="s"></i></div><span class="lr-llift"><i></i></span></div>';
+    return '<div class="lr-locked">' + out + "</div>" + unlockCard(from + n);
+  }
+  /* ---------------- the one unlock form (same fields, checks and sheet row as troopod.io/troocro's report unlock) ---------------- */
+  var CCS0 = [["IN", "+91"], ["US", "+1"], ["CA", "+1"], ["UK", "+44"], ["AU", "+61"], ["AE", "+971"], ["Other", "other"]];
+  function unlockCard(nAll) {
+    var K = window.tpLeadKit, cc = K ? K.defaultCC() : "IN", CCS = K ? K.CCS : CCS0;
+    var site = String(P.url || "").replace(/^https?:\/\//, "").split("/")[0].replace(/^www\./, "");
+    var opt = function (a) { return a.map(function (o) { return "<option>" + o + "</option>"; }).join(""); };
+    return '<div class="lr-ul" id="lr-unlock" data-unlock><form class="lr-ul-form" data-unlock-form novalidate><div class="lr-ul-ico" aria-hidden="true">' + LOCK + "</div>" +
+      "<h3>Fill in the form to unlock the rest</h3><p>See all " + nAll + " fixes for this page, ranked by how much each one likely blocks a sale, plus the full design and speed reads.</p>" +
+      '<div class="lr-ul-fields">' +
+      '<div class="tpd-f"><label for="ulName">Your name</label><input id="ulName" name="name" autocomplete="name" placeholder="Jamie Carter"><span class="tpd-e" data-e="name"></span></div>' +
+      '<div class="tpd-f"><label for="ulEmail">Work email</label><input id="ulEmail" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="jamie@yourbrand.com"><span class="tpd-e" data-e="email"></span></div>' +
+      '<div class="tpd-f"><label for="ulPhone">Phone</label><div class="lr-ul-phone"><select name="cc" aria-label="Country code">' + CCS.map(function (c) { return '<option value="' + c[1] + '"' + (c[0] === cc ? " selected" : "") + ">" + c[0] + (c[1] === "other" ? "" : " " + c[1]) + "</option>"; }).join("") + '</select><input id="ulPhone" name="phone" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="' + (cc === "IN" ? "98765 43210" : "(415) 555 0132") + '"></div><span class="tpd-e" data-e="phone"></span></div>' +
+      '<div class="tpd-f"><label for="ulSite">Store website</label><input id="ulSite" name="website" autocapitalize="none" spellcheck="false" value="' + esc(site) + '" placeholder="yourbrand.com"><span class="tpd-e" data-e="website"></span></div>' +
+      '<div class="tpd-f lr-ul-wide"><label for="ulHeard">How did you find TrooCRO?</label><select id="ulHeard" name="heard_from"><option value="" selected>Pick one</option>' + opt(["Instagram", "Facebook", "LinkedIn", "Google", "Other"]) + "</select></div>" +
+      '<div class="lr-hpw" aria-hidden="true"><input type="text" name="tpd_trap" tabindex="-1" autocomplete="off"></div>' +
+      '</div><button class="lr-btn lr-ul-btn" type="submit">Unlock all ' + nAll + ' fixes</button><p class="lr-ul-msg" data-ul-msg role="alert" hidden></p>' +
+      '<span class="lr-ul-note">Work email only. No spam, ever.</span></form></div>';
+  }
+  /* rules for when the shared form kit didn't load: the report never gets stuck behind a broken form */
+  function rules0(form) {
+    var el = function (n) { return form.querySelector('[name="' + n + '"]'); };
+    var digits = function () { return el("phone").value.replace(/\D/g, ""); };
+    return { digits: digits,
+      name: function () { return el("name").value.trim().length >= 2 ? "" : "Add your name."; },
+      email: function () { return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(el("email").value.trim()) ? "" : "Add your work email."; },
+      phone: function () { return digits().length >= 7 ? "" : "Add a number you can be reached on."; },
+      website: function () { return /\./.test(el("website").value) ? "" : "Add your store website."; } };
+  }
+  function check0(form, r, n) {
+    var msg = r[n](), box = form.querySelector('[data-e="' + n + '"]'), input = form.querySelector('[name="' + n + '"]');
+    if (box) box.textContent = msg; if (input) input.setAttribute("aria-invalid", msg ? "true" : "false");
+    var w = input && input.closest(".tpd-f"); if (w) w.classList.toggle("bad", !!msg); return !msg;
+  }
+  var kit = function () { var K = window.tpLeadKit; return { rules: K ? K.rules : rules0, check: K ? K.check : check0 }; };
+  function dl(ev, data) { try { var o = { event: ev }; for (var k in data) o[k] = data[k]; (window.dataLayer = window.dataLayer || []).push(o); } catch (e) { /* no-op */ } }
+  /* save the row to the Troopod leads sheet: three tries (9s, 12s, 15s), true only when the sheet confirms */
+  function saveRow(row) {
+    var K = window.tpLeadKit; if (!K || !K.post) return Promise.resolve(false);
+    return K.post(row, 9000).then(function (ok) { return ok || K.post(row, 12000); }).then(function (ok) { return ok || K.post(row, 15000); });
+  }
+  var saveBar = null;
+  function saving(state, retry) {
+    if (!saveBar) { saveBar = doc.createElement("div"); saveBar.className = "lr-savebar"; saveBar.setAttribute("role", "status"); doc.body.appendChild(saveBar); }
+    if (state === "ok") { saveBar.hidden = true; return; }
+    saveBar.hidden = false;
+    saveBar.innerHTML = state === "busy" ? "<span>Saving your details…</span>" : '<span>Couldn\u2019t save your details. Try again.</span><button type="button" class="lr-btn">Try again</button>';
+    var b = saveBar.querySelector("button"); if (b) b.onclick = retry;
+  }
+  function submitUnlock(form) {
+    var Kt = kit(), K = window.tpLeadKit, r = Kt.rules(form), g = function (n) { return (form.querySelector('[name="' + n + '"]') || {}).value || ""; };
+    var bad = ["name", "email", "phone", "website"].filter(function (n) { return !Kt.check(form, r, n); });
+    if (bad.length) { var f = form.querySelector('[name="' + bad[0] + '"]'); if (f) f.focus(); return; }
+    var btn = form.querySelector(".lr-ul-btn"), msg = form.querySelector("[data-ul-msg]"), label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Unlocking…"; msg.hidden = true;
+    var trap = !!g("tpd_trap"); // bots fill the hidden field: the row is still saved, marked, and no Meta Lead is sent
+    var cc = g("cc"), ccLabel = form.querySelector('[name="cc"]').selectedOptions[0].textContent.slice(0, 2);
+    var phone = cc === "other" ? g("phone").trim().replace(/[^\d+]/g, "").replace(/^(?!\+)/, "+") : cc + r.digits();
+    var name = g("name").trim(), email = g("email").trim().toLowerCase(), site = K ? K.cleanSite(g("website")) : g("website").trim().toLowerCase();
+    var leadId = "tc-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    var L = window.LTLive;
+    if (!L) { btn.disabled = false; btn.textContent = label; return; }
+    L.unlock({ name: name, email: email, phone: phone, website: site, heard_from: g("heard_from"), trap: trap, event_id: leadId }).then(function (j) {
+      if (!j || !j.ok || !j.report) { btn.disabled = false; btn.textContent = label; msg.textContent = (j && j.reason) || "We couldn\u2019t unlock the report just now. Please try again."; msg.hidden = false; return; }
+      var job = L.job(), first = (R.changes || []).length;
+      bind(j.report); report(TAB);
+      var fx = $$(".lr-fix")[first]; if (TAB === "cro" && fx) fx.scrollIntoView({ behavior: "smooth", block: "start" });
+      var row = Object.assign({
+        source: "troocro", name: name, email: email, phone: phone, country_code: cc === "other" ? "" : cc + (cc === "+1" ? " " + ccLabel : ""),
+        website: site, orders: "", heard_from: g("heard_from"), competitors: (QA.competitors || []).filter(Boolean).join(", "),
+        cro_score: null, speed_score: SP.score != null ? SP.score : null, search_score: null, ai_score: null,
+        page_audited: P.url || "", report_url: location.origin + location.pathname + "?a=" + job,
+        page: location.href.split("#")[0], submitted_at: new Date().toISOString(), event_id: leadId, user_agent: navigator.userAgent,
+        "for": trap ? "Book a demo (report unlock) (bot check)" : "Book a demo (report unlock)", lead_type: "book_demo", cta: "report_unlock",
+        monthly_revenue: QA.revenue || "", goal: QA.goal || ""
+      }, K ? K.attribution() : {}, K ? K.metaIds() : {});
+      if (!trap) {
+        dl("generate_lead", { lead_source: "troocro_demo", cta: "report_unlock", page: "troocro_report" });
+        if (K) { if (K.match) K.match(row); K.fb("Lead", { content_name: "TrooCRO demo" }, leadId); K.remember(name, email); }
+      }
+      if (!K) return; // no form kit: the report is open, there is no sheet to save to from here
+      var calLead = { name: name, email: email, source: "troocro", cta: "report_unlock", event_id: leadId };
+      // the calendar opens only after the sheet confirms the row (never before, never on a failed save)
+      var go = function () {
+        saving("busy");
+        saveRow(row).then(function (ok) {
+          if (!ok) return saving("fail", go);
+          saving("ok");
+          if (!trap && window.tpDemo) window.tpDemo.calendar(calLead);
+        });
+      };
+      go();
+    });
   }
   function croTab() {
-    var M = math(), ch = R.changes || [], ranked = ch.filter(function (c) { return c.fix_first; }).concat(ch.filter(function (c) { return !c.fix_first; })).slice(0, 7), open = ranked.slice(0, 3);
+    var M = math(), ch = R.changes || [], ranked = ch.filter(function (c) { return c.fix_first; }).concat(ch.filter(function (c) { return !c.fix_first; })).slice(0, 7), open = R.unlocked === true ? ranked : ranked.slice(0, 3);
     var nLocked = R.locked != null ? +R.locked || 0 : ranked.length - open.length, nAll = open.length + nLocked;
     var who = ((R.buyers || {}).personas || [])[0] || null, reviewsNote = String((R.header || {}).buyers || "").replace(/^Buyer types:\s*/i, "");
     var sub = ["Every one is a reason a shopper leaves without buying.", MISS ? MISS + " buyer questions left unanswered, " + PART + " answered only in part" + (POOR.length ? ", " + POOR.length + " speed problem." : ".") : ""].join(" ");
@@ -181,7 +276,7 @@
     if (M) h += '<section class="lr-ph lr-mini"><span class="lr-k">Summary · every month</span><div class="lr-mrow r"><span>You’re losing</span><b>' + money(M.loss) + '</b></div>' + (M.upHi > 0 ? '<div class="lr-mrow g"><span>We can unlock</span><b>' + money(M.upLo) + (M.upHi > M.upLo * 1.05 ? " to " + money(M.upHi) : "") + "</b></div>" : "") +
       '<div class="lr-mgrid">' + (CU.main_cause ? '<div><span class="lr-k">Main cause</span><b>' + esc(CU.main_cause.label) + "</b></div>" : "") + (who ? '<div><span class="lr-k">Who buys this</span><b>' + esc(who.label) + "</b></div>" : "") + "</div></section>";
     h += '<div class="lr-dt">' + LEDGER + SIDE + "</div>";
-    h += '<section class="lr-sec" id="lr-fix"><div class="lr-sh"><h2>Fix first</h2><span>Ranked by how much each one likely blocks a sale' + (who ? " for " + esc(who.label.toLowerCase()) : "") + ". " + nAll + " fixes, " + open.length + " shown.</span></div>" + open.map(fixCard).join("") + (nLocked ? lockedRows(nLocked, open.length) : "") + "</section>";
+    h += '<section class="lr-sec" id="lr-fix"><div class="lr-sh"><h2>Fix first</h2><span>Ranked by how much each one likely blocks a sale' + (who ? " for " + esc(who.label.toLowerCase()) : "") + ". " + nAll + " fixes" + (nLocked ? ", " + open.length + " shown" : "") + ".</span></div>" + open.map(fixCard).join("") + (nLocked ? lockedRows(nLocked, open.length) : "") + "</section>";
     var pct = function (x) { return Math.round(x * 1000) / 10; };
     if (M && M.hi > 0) h += '<div class="lr-liftline"><span>Fixing these ' + nAll + " fixes could lift " + esc(M.lift.metric || "add-to-cart") + " by</span><b>" + (pct(M.lo) === pct(M.hi) ? pct(M.lo) : pct(M.lo) + " to " + pct(M.hi)) + "%</b>" + (M.lift.source ? '<small class="lr-liftsrc">Same estimate as the money above, from ' + esc(M.lift.source) + ".</small>" : "") + "</div>";
     h += '<div class="lr-ph"><section class="lr-sec lr-how"><span class="lr-eye">How we got the numbers</span><h2 class="lr-h3">What this page is costing you, and what we can win back</h2>' + LEDGER + "</section>" +
@@ -197,14 +292,30 @@
     return h + cta('<button type="button" class="lr-btn ghost" data-again>Audit another page</button>');
   }
 
+  /* ---------------- locked reads: blurred skeletons only, the real rows never reach the browser before the form ---------------- */
+  function lockSec(title, rows) {
+    var out = ""; for (var k = 0; k < rows; k++) out += '<div class="lr-lk-line"><i></i><span><b></b><b class="s"></b></span><em></em></div>';
+    return '<div class="lr-lk-sec"><div class="lr-lk-h">' + LOCK + "<b>" + esc(title) + '</b></div><div class="lr-lk-blur" aria-hidden="true">' + out + "</div></div>";
+  }
+  function lockZone(what, secs) {
+    return '<section class="lr-lk" data-lock-tab><div class="lr-lk-top"><span class="lr-lk-pill">Locked</span><h3>' + esc(what) + '</h3><p>Fill in the short form on the CRO read and all of it opens right here.</p><button type="button" class="lr-btn" data-goto-unlock>Unlock it</button></div><div class="lr-lk-secs">' + secs + "</div></section>";
+  }
   /* ---------------- Design ---------------- */
   function designTab() {
     var params = (UI.params || []).slice(), A = R.annotations || {}, marks = A.marks || [], imgs = A.images || [];
-    var segs = params.map(function (p) { return '<i class="' + tone(p.score) + '" title="' + esc(p.label) + ": " + p.score + '/5"></i>'; }).join("");
-    var by = {}; params.forEach(function (p) { by[p.score] = (by[p.score] || 0) + 1; });
+    var scores = params.length ? params.map(function (p) { return p.score; }) : (UI.scores || []).map(Number);
+    var segs = params.length ? params.map(function (p) { return '<i class="' + tone(p.score) + '" title="' + esc(p.label) + ": " + p.score + '/5"></i>'; }).join("") : scores.map(function (x) { return '<i class="' + tone(x) + '"></i>'; }).join("");
+    var nChecks = params.length || +UI.n || scores.length;
+    var by = {}; scores.forEach(function (x) { by[x] = (by[x] || 0) + 1; });
     var tally = Object.keys(by).sort().map(function (s) { return '<span class="' + tone(+s) + '">' + by[s] + " at " + s + "/5</span>"; }).join("");
     var h = '<div class="lr-cols"><div class="lr-main"><span class="lr-eye ' + tone(UI.average) + '">' + esc(UI.title || "UI alignment") + " · " + esc(UI.label || "") + '</span><h2 class="lr-h">Your design scores <em class="' + tone(UI.average) + '">' + UI.average + " out of 5</em>.</h2>" +
-      '<p class="lr-lead">' + esc(UI.recommendation || "") + '</p><div class="lr-segs">' + segs + '</div><p class="lr-stats"><span>' + params.length + " design checks</span>" + tally + "</p>";
+      '<p class="lr-lead">' + esc(UI.recommendation || "") + '</p><div class="lr-segs">' + segs + '</div><p class="lr-stats"><span>' + nChecks + " design checks</span>" + tally + "</p>";
+    var wordN = nChecks === 9 ? "nine" : String(nChecks);
+    if (LOCKED) {
+      h += lockZone("The rest of your design read", lockSec("On your page: what we marked on your phone screens", 3) + lockSec("Fix first: the three design checks holding the page back most", 3) + lockSec("The " + wordN + " design checks, lowest first", 4));
+      h += otherReads("design") + "</div></div>";
+      return h + cta('<button type="button" class="lr-btn ghost" data-again>Audit another page</button>');
+    }
     if (marks.length && imgs.length) {
       var sev = function (m) { return m.severity === "minor" ? "minor" : "major"; };
       var phones = imgs.map(function (src, k) {
@@ -237,6 +348,11 @@
     var h = '<div class="lr-cols"><div class="lr-main"><span class="lr-eye ' + speedTone(SP.score) + '">Lab score · ' + esc(SP.band || "") + '</span><h2 class="lr-h">Your speed scores <em class="' + speedTone(SP.score) + '">' + SP.score + " out of 100</em>.</h2>" +
       '<p class="lr-lead">Google PageSpeed on a mid-range phone, ' + (SP.runs || 1) + " runs averaged." + (f.overall ? " Real Chrome visitors rate this page " + (FIELD_WORD[f.overall] || "average") + "." : "") + "</p>" +
       '<p class="lr-stats"><span class="r">' + POOR.length + " speed problem" + (POOR.length === 1 ? "" : "s") + '</span><span class="g">' + GOOD.length + " lab checks good</span>" + (f.overall ? "<span>Real visitors: " + (FIELD_WORD[f.overall] || "average") + "</span>" : "") + "</p>";
+    if (LOCKED) {
+      h += lockZone("The rest of your speed read", lockSec("The speed problem", 2) + lockSec("Core Web Vitals", 3) + (f.overall ? lockSec("What real visitors get", 3) : ""));
+      h += otherReads("speed") + "</div></div>";
+      return h + cta('<a class="lr-btn ghost" ' + DEMO_ATTR("report_cwv") + '>Test your Core Web Vitals</a>');
+    }
     if (rated.lcp === "poor" && m.lcp) {
       var lab = m.lcp / 1000, real = f.lcp && f.lcp.p75 ? f.lcp.p75 / 1000 : null, max = Math.max(12, Math.ceil(lab)), at = function (s) { return Math.min(100, 100 * s / max); };
       h += '<section class="lr-problem"><div class="lr-sh"><span class="lr-k r">The speed problem</span><span class="lr-k">LCP</span></div><h3>Main content shows in ' + sec(m.lcp) + " in the lab</h3>" +
@@ -254,7 +370,7 @@
     if (f.overall) h += '<section class="lr-sec"><div class="lr-sh"><h2>What real visitors get</h2><span>Real Chrome visitors rate this page <em class="a">' + (FIELD_WORD[f.overall] || "average") + "</em>.</span></div>" +
       fRow("lcp", "Main content shows", f.lcp ? sec(f.lcp.p75) : "") + fRow("ttfb", "Server answers", f.ttfb ? sec(f.ttfb.p75) : "") + fRow("inp", "Page reacts to a tap", f.inp ? sec(f.inp.p75) : "") + '<p class="lr-dim">From Google’s own field data: the slowest quarter of real visits.</p></section>';
     h += otherReads("speed") + "</div></div>";
-    return h + cta('<a class="lr-btn ghost" href="' + DEMO + '" target="_blank" rel="noopener">Test your Core Web Vitals</a>');
+    return h + cta('<a class="lr-btn ghost" ' + DEMO_ATTR("report_cwv") + '>Test your Core Web Vitals</a>');
   }
 
   /* ---------------- report shell ---------------- */
@@ -270,6 +386,13 @@
   }
 
   doc.addEventListener("click", function (e) {
+    var u = e.target.closest && e.target.closest("[data-goto-unlock]");
+    if (u && doc.body.getAttribute("data-view") === "report") {
+      e.preventDefault();
+      if (TAB !== "cro") report("cro");
+      setTimeout(function () { var c = $("#lr-unlock"); if (!c) return; c.scrollIntoView({ behavior: "smooth", block: "start" }); var n = $("#ulName", c); if (n) n.focus({ preventScroll: true }); }, 80);
+      return;
+    }
     var t = e.target.closest("[data-edit],[data-tab],[data-zoom],[data-showpart],[data-again]");
     if (!t || doc.body.getAttribute("data-view") !== "report") return;
     if (t.hasAttribute("data-edit")) { if (window.LTQuestions) window.LTQuestions.edit(+t.getAttribute("data-edit")); }
@@ -278,6 +401,10 @@
     else if (t.hasAttribute("data-showpart")) { var p = $("[data-part]"); p.hidden = !p.hidden; t.textContent = p.hidden ? "Show " + PART + " answered in part" : "Hide the ones answered in part"; }
     else if (t.hasAttribute("data-again")) { if (window.LTQuestions) window.LTQuestions.restart(); }
   });
+  doc.addEventListener("submit", function (e) { var f = e.target.closest && e.target.closest("[data-unlock-form]"); if (!f) return; e.preventDefault(); submitUnlock(f); });
+  doc.addEventListener("focusout", function (e) { var f = e.target.closest && e.target.closest("[data-unlock-form]"); if (!f) return; var K = kit(), r = K.rules(f); if (e.target.name && e.target.name !== "digits" && r[e.target.name] && e.target.value) K.check(f, r, e.target.name); });
+  doc.addEventListener("input", function (e) { var f = e.target.closest && e.target.closest("[data-unlock-form]"); if (!f || !e.target.closest(".tpd-f.bad")) return; var K = kit(), r = K.rules(f); if (r[e.target.name]) K.check(f, r, e.target.name); });
+  doc.addEventListener("change", function (e) { if (e.target.name !== "cc" || !e.target.closest("[data-unlock-form]")) return; var v = e.target.value; e.target.form.querySelector('[name="phone"]').placeholder = v === "other" ? "+49 30 1234567" : v === "+44" ? "7700 900123" : v === "+91" ? "98765 43210" : "(415) 555 0132"; });
   doc.addEventListener("keydown", function (e) {
     if (LB) { if (e.key === "Escape") LB.close(); else if (e.key === "+" || e.key === "=") $('[data-z="+"]', LB.el).click(); else if (e.key === "-") $('[data-z="-"]', LB.el).click(); return; }
     var z = e.target.closest && e.target.closest("[data-zoom]"); if (z && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openZoom(+z.getAttribute("data-zoom")); }

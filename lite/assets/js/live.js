@@ -23,6 +23,13 @@
     if (!/^https?:\/\//i.test(v)) v = "https://" + v;
     try { var u = new URL(v); return /\./.test(u.hostname) ? u.href : null; } catch (e) { return null; }
   }
+  /* every run is logged from the moment a link is entered (answers, completion with the report link, lead), like troopod.io/troocro */
+  function uuid() { try { if (win.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* old browser */ } return "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
+  function utmNow() { var o = {}; try { var q = new URLSearchParams(location.search); ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "fbclid"].forEach(function (k) { if (q.get(k)) o[k] = q.get(k).slice(0, 120); }); var a = JSON.parse(sessionStorage.getItem("tp_attr") || "null"); if (a && typeof a === "object") Object.keys(a).forEach(function (k) { if (!o[k] && a[k]) o[k] = String(a[k]).slice(0, 200); }); } catch (e) { /* ignore */ } return o; }
+  function dl(ev, data) { try { var o = { event: ev }; for (var k in data) o[k] = data[k]; (win.dataLayer = win.dataLayer || []).push(o); } catch (e) { /* no-op */ } }
+  var hostOf = function (u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+  var RUN = "";
+  var unlockKey = function (job) { try { return localStorage.getItem("lt_unlock:" + job) || ""; } catch (e) { return ""; } };
   var store = {
     get: function (k) { try { return JSON.parse(localStorage.getItem("lt:" + k) || "null"); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem("lt:" + k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
@@ -129,7 +136,8 @@
     SHOT = null; shotAsk = 0; CURR = "INR"; localiseQs();
     VIEWP = fetchView(url).then(function (v) { if (v && v.html) warmView(v.html); return v; });
     startQuestions(0);
-    post("peek", { url: url }).then(function (p) {
+    RUN = uuid(); try { sessionStorage.setItem("lt:run", RUN); } catch (e) { /* private mode */ }
+    post("peek", { url: url, run: RUN, page: location.href.split("#")[0], referrer: doc.referrer || "", utm: utmNow(), user_agent: navigator.userAgent }).then(function (p) {
       if (URL0 !== url) return;
       if (!p.ok) { PEEK = { failed: true, reason: p.reason }; paintLive(); return; }
       PEEK = p; if (p.url) URL0 = p.url;
@@ -156,9 +164,11 @@
   function startAudit() {
     if (startP) return startP;
     var body = { url: URL0, category: catNow(), device: cur(Q("device")) === "Not sure" ? "Phone" : cur(Q("device")), goal: DEF.goal, traffic: DEF.traffic, personas: QA.buyers.slice(0, 2) };
+    body.run = RUN; body.answers = Object.assign({}, QA, answers());
     startP = post("start", body).then(function (j) {
       if (!j.ok) { startP = null; return j; }
-      JOB = j.job; store.set("job:" + JOB, { url: URL0, qa: QA, det: DET });
+      JOB = j.job; store.set("job:" + JOB, { url: URL0, qa: QA, det: DET, run: RUN });
+      dl("speed_audit_start", { store: hostOf(URL0), audit_type: "cro_lite", page: "troocro_report" });
       history.replaceState(null, "", location.pathname + "?a=" + encodeURIComponent(JOB));
       return j;
     });
@@ -862,7 +872,7 @@
     var misses = 0;
     var tick = function () {
       if (!JOB) return (timer = later(tick, 1500));
-      post("job", { job: JOB, answers: answers(), shot: !SHOT && shotAsk < 4 && SH && SH.st.reader ? 1 : 0 }).then(function (j) {
+      post("job", { job: JOB, answers: answers(), key: unlockKey(JOB) || undefined, page_base: location.origin + location.pathname, shot: !SHOT && shotAsk < 4 && SH && SH.st.reader ? 1 : 0 }).then(function (j) {
         if (j && j.shot && /^data:image\//.test(j.shot)) SHOT = j.shot; else if (j && j.page && SH && SH.st.reader) shotAsk++;
         if (!j.ok) {
           if (j.missing || ++misses > 5) return failed(j.reason || "That audit was not found. Run the page again.");
@@ -896,9 +906,26 @@
     if (!P.url) P.url = URL0;
     REPORT.header = REPORT.header || {};
     window.LTLedger.report(tab || "cro", QA, REPORT);
+    try { if (JOB && !localStorage.getItem("lt_res:" + JOB)) { localStorage.setItem("lt_res:" + JOB, "1"); dl("speed_audit_result", { store: hostOf(P.url || URL0), audit_type: "cro_lite", cro_score: null, design_score: ((REPORT.pillars || {}).ui || {}).average, speed_score: ((REPORT.pillars || {}).speed || {}).score, page: "troocro_report" }); } } catch (e) { /* ignore */ }
     doc.title = readyTitle = (P.brand ? P.brand + ": " : "") + "page audit | TrooCRO Lite";
   }
 
+  /* the report's unlock form: the server checks the job, logs the lead and sends the full report back with a key for this browser */
+  window.LTLive = {
+    job: function () { return JOB; },
+    unlock: function (f) {
+      if (!JOB) return Promise.resolve({ ok: false, reason: "That audit was not found. Run the page again." });
+      var body = Object.assign({ job: JOB, run: RUN, answers: answers(), page_base: location.origin + location.pathname }, f);
+      return post("unlock", body).then(function (j) {
+        if (j && j.ok && j.report) {
+          try { if (j.key) localStorage.setItem("lt_unlock:" + JOB, j.key); } catch (e) { /* private mode: unlocked for this visit only */ }
+          REPORT = j.report;
+          var P = REPORT.product = REPORT.product || {}; if (!P.category) P.category = catNow(); if (!P.url) P.url = URL0; REPORT.header = REPORT.header || {};
+        }
+        return j;
+      });
+    }
+  };
   /* ledger.js calls these from the report */
   window.LTQuestions = {
     edit: function (i) { mode = "edit"; startQuestions(i); },
@@ -930,7 +957,7 @@
   if (a) {
     JOB = a[1]; startP = Promise.resolve({ ok: true, job: JOB });
     var saved = store.get("job:" + JOB) || {};
-    URL0 = saved.url || ""; if (saved.qa) QA = saved.qa; if (saved.det) DET = saved.det;
+    URL0 = saved.url || ""; if (saved.qa) QA = saved.qa; if (saved.det) DET = saved.det; RUN = saved.run || "";
     VIEWP = URL0 ? fetchView(URL0) : null;
     scan(); follow(true);
   } else { doc.body.setAttribute("data-an-view", "start"); bindStart(); }

@@ -3,29 +3,129 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Cookie Consent: reads stored/GPC decision, sets Google Consent Mode
+         default, and gates Meta Pixel behind consent. Must run before
+         Google Tag Manager and Meta Pixel load. -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+
+      function readConsentCookie() {
+        var match = document.cookie.match(/(?:^|; )troopod_cookie_consent=([^;]*)/);
+        return match ? decodeURIComponent(match[1]) : null;
+      }
+
+      function writeConsentCookie(value) {
+        var secure = window.location.protocol === "https:" ? "; Secure" : "";
+        document.cookie = "troopod_cookie_consent=" + value +
+          "; path=/; max-age=31536000; SameSite=Lax" + secure;
+      }
+
+      var storedConsent = readConsentCookie();
+
+      // Global Privacy Control: treat it as an explicit reject, same as
+      // clicking "Reject" — never show the banner in this case.
+      if (!storedConsent && navigator.globalPrivacyControl === true) {
+        storedConsent = "rejected";
+        writeConsentCookie(storedConsent);
+      }
+
+      // Campaign page: opt-out measurement outside Europe, same rule as /blackfriday and /trooperformance (privacy policy 5.1).
+      // Visitors whose time zone is in the EU/EEA, UK or Switzerland still opt in. With no stored choice,
+      // GA4 and the Meta Pixel run from the first load; "Opt out" on the notice (or GPC) turns them off.
+      var tz = "";
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+      window.TP_OPT_IN = /^Europe\//.test(tz) || /^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)$/.test(tz);
+      window.tpConsent = function () { var c = readConsentCookie(); return c === "accepted" || (!c && !window.TP_OPT_IN); };
+      var granted = window.tpConsent() ? "granted" : "denied";
+
+      gtag("consent", "default", {
+        analytics_storage: granted,
+        ad_storage: granted,
+        ad_user_data: granted,
+        ad_personalization: granted,
+      });
+
+      // Meta doesn't participate in Google Consent Mode, so it's gated
+      // separately: only loads once consent is (or was already) granted.
+      function loadMetaPixel() {
+        if (window._fbLoaded) return;
+        window._fbLoaded = true;
+        !function(f,b,e,v,n,t,s)
+        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+        n.queue=[];t=b.createElement(e);t.async=!0;
+        t.src=v;s=b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t,s)}(window, document,'script',
+        'https://connect.facebook.net/en_US/fbevents.js');
+        fbq('init', '2313539855772794');
+        fbq('init', '1664500801230699');
+        fbq('init', '1847160746421783');
+        fbq('track', 'PageView');
+      }
+
+      if (window.tpConsent()) {
+        loadMetaPixel();
+      }
+      window.addEventListener("troopod-consent-granted", loadMetaPixel);
+    </script>
+    <!-- End Cookie Consent -->
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-WDPL7ZKM');</script>
+    <!-- End Google Tag Manager -->
+    <script>
+      // Keep ad attribution (utm, gclid, fbclid, referrer) for the lead forms (report unlock + Book a demo).
+      try {
+        var q = new URLSearchParams(location.search), a = {};
+        ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "fbclid"].forEach(function (k) { if (q.get(k)) a[k] = q.get(k); });
+        if (!sessionStorage.getItem("tp_attr") || Object.keys(a).length) { a.referrer = document.referrer || ""; a.landing_url = location.href; sessionStorage.setItem("tp_attr", JSON.stringify(a)); }
+      } catch (e) {}
+    </script>
 <title>Free product page audit | TrooCRO</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Paste a product page and see what to fix first, the questions it leaves open and what reviewers ask. Free, about 3 minutes.">
 <meta name="theme-color" content="#0A0A0C">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https: http:; font-src https: http: data:; img-src 'self' https: http: data: blob:; connect-src https://mrfixorpmhrnkxhqzesn.supabase.co; base-uri 'self' https: http:; form-action 'none'">
-<link rel="icon" type="image/svg+xml" href="assets/logos/troopod-mark-favicon.svg">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https: http:; font-src https: http: data:; img-src 'self' https: http: data: blob:; connect-src 'self' https: wss:; frame-src https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self' https: http:; form-action 'none'">
+<link rel="icon" href="assets/fav/favicon.ico" sizes="32x32">
+<link rel="icon" href="assets/fav/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/fav/apple-touch-icon.png">
+<link rel="manifest" href="assets/fav/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Free product page audit | TrooCRO">
+<meta property="og:description" content="Paste a product page and see what to fix first, the questions it leaves open and what reviewers ask. Free, about 3 minutes.">
+<meta property="og:image" content="https://troopod.io/troopod-logo.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://troopod.io/troopod-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/troocro.css?v=1">
-<link rel="stylesheet" href="assets/css/analyze.css?v=27">
-<link rel="stylesheet" href="assets/css/audit.css?v=27">
-<link rel="stylesheet" href="assets/css/report.css?v=27">
-<link rel="stylesheet" href="assets/css/lite.css?v=27">
-<link rel="stylesheet" href="assets/css/preview.css?v=27">
-<link rel="stylesheet" href="assets/css/ledger.css?v=27">
-<link rel="stylesheet" href="assets/css/live.css?v=27">
+<link rel="stylesheet" href="assets/css/analyze.css?v=28">
+<link rel="stylesheet" href="assets/css/audit.css?v=28">
+<link rel="stylesheet" href="assets/css/report.css?v=28">
+<link rel="stylesheet" href="assets/css/lite.css?v=28">
+<link rel="stylesheet" href="assets/css/preview.css?v=28">
+<link rel="stylesheet" href="assets/css/ledger.css?v=28">
+<link rel="stylesheet" href="assets/css/live.css?v=28">
 <script src="assets/js/site.js?v=1" defer></script>
-<script src="assets/js/ledger.js?v=27" defer></script>
-<script src="assets/js/live.js?v=27" defer></script>
+<script src="assets/js/ledger.js?v=28" defer></script>
+<script src="assets/js/live.js?v=28" defer></script>
+<script src="https://troopod.io/js/demo-popup.js?v=20261208" defer></script>
+<script src="assets/js/lp-demo.js?v=1" defer></script>
+<script src="assets/js/consent-banner.js?v=1" defer></script>
 </head>
 <body class="an-app lt-app" data-an-view="start">
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WDPL7ZKM" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
 <svg width="0" height="0" class="lt-sprite" aria-hidden="true">
   <defs>
     <symbol id="mark" viewBox="0 0 314 272"><path fill="currentColor" fill-rule="evenodd" d="M282.6 26.6 Q272.5 16.0 264.9 11.5 Q257.2 7.0 245.0 3.5 Q232.8 0.0 222.2 0.0 Q211.8 0.0 201.2 2.5 Q190.8 5.0 180.1 10.0 Q169.5 15.0 158.4 23.0 Q147.2 31.0 135.6 43.6 Q124.0 56.2 117.8 66.1 Q111.5 76.0 102.6 67.2 Q93.8 58.5 85.8 44.9 Q77.8 31.2 73.0 26.6 Q68.2 22.0 64.0 20.0 Q59.8 18.0 53.0 17.5 Q46.2 17.0 37.8 21.0 Q29.2 25.0 21.6 37.1 Q14.0 49.2 9.5 61.5 Q5.0 73.8 2.5 87.2 Q0.0 100.8 0.0 115.0 Q0.0 129.2 5.5 151.8 Q11.0 174.2 23.0 194.4 Q35.0 214.5 45.6 225.1 Q56.2 235.8 66.8 243.2 Q77.2 250.8 94.8 258.2 Q112.2 265.8 128.5 268.8 Q144.8 271.8 160.9 271.2 Q177.0 270.8 192.1 267.2 Q207.2 263.8 219.9 258.1 Q232.5 252.5 245.8 243.2 Q259.0 234.0 269.9 222.6 Q280.8 211.2 289.8 196.6 Q298.8 182.0 303.8 168.4 Q308.8 154.8 311.2 139.1 Q313.8 123.5 313.2 109.8 Q312.8 96.0 308.8 78.2 Q304.8 60.5 298.8 48.9 Q292.8 37.2 282.6 26.6 Z M274.4 116.8 Q275.0 117.0 274.5 123.8 Q274.0 130.5 272.5 138.0 Q271.0 145.5 268.5 152.9 Q266.0 160.2 263.0 166.4 Q260.0 172.5 252.5 183.0 Q245.0 193.5 235.2 202.2 Q225.5 211.0 221.0 214.0 Q216.5 217.0 207.0 221.5 Q197.5 226.0 191.0 228.0 Q184.5 230.0 174.6 231.5 Q164.8 233.0 160.4 233.0 Q156.0 233.0 151.6 230.0 Q147.2 227.0 142.5 221.6 Q137.8 216.2 134.2 209.4 Q130.8 202.5 128.2 192.5 Q125.8 182.5 125.8 167.0 Q125.8 151.5 128.0 141.8 Q130.2 132.0 136.6 134.4 Q143.0 136.8 151.5 138.8 Q160.0 140.8 168.2 141.8 Q176.5 142.8 187.4 142.8 Q198.2 142.8 211.1 140.8 Q224.0 138.8 232.2 136.2 Q240.5 133.8 251.5 128.8 Q262.5 123.8 268.1 120.1 Q273.8 116.5 274.4 116.8 Z M46.5 73.4 Q50.2 63.8 59.6 76.6 Q69.0 89.5 76.6 97.1 Q84.2 104.8 89.6 109.0 Q95.0 113.2 93.5 117.9 Q92.0 122.5 90.5 129.2 Q89.0 136.0 89.0 138.0 Q89.0 140.0 88.5 140.8 Q88.0 141.5 87.1 152.5 Q86.2 163.5 87.1 177.8 Q88.0 192.0 90.0 200.6 Q92.0 209.2 93.0 211.4 Q94.0 213.5 93.8 214.2 Q93.5 215.0 84.5 208.0 Q75.5 201.0 68.6 193.2 Q61.8 185.5 57.8 179.5 Q53.8 173.5 50.8 167.5 Q47.8 161.5 45.2 154.4 Q42.8 147.2 40.8 136.6 Q38.8 126.0 38.8 114.9 Q38.8 103.8 40.8 93.4 Q42.8 83.0 46.5 73.4 Z M264.5 66.1 Q267.0 71.0 267.0 71.8 Q267.0 72.5 264.1 75.2 Q261.2 78.0 253.2 83.5 Q245.2 89.0 236.6 93.0 Q228.0 97.0 219.2 99.5 Q210.5 102.0 205.0 102.5 Q199.5 103.0 198.0 103.5 Q196.5 104.0 187.2 104.0 Q178.0 104.0 168.6 102.5 Q159.2 101.0 158.6 100.5 Q158.0 100.0 156.8 100.0 Q155.5 100.0 150.9 98.5 Q146.2 97.0 145.5 96.2 Q144.8 95.5 148.2 89.9 Q151.8 84.2 156.8 77.8 Q161.8 71.2 167.6 65.5 Q173.5 59.8 181.9 53.8 Q190.2 47.8 194.2 45.8 Q198.2 43.8 204.2 41.8 Q210.2 39.8 212.0 39.8 Q213.8 39.8 214.5 39.2 Q215.2 38.8 222.4 38.8 Q229.5 38.8 230.2 39.2 Q231.0 39.8 234.1 40.2 Q237.2 40.8 241.4 42.8 Q245.5 44.8 251.1 49.5 Q256.8 54.2 259.4 57.8 Q262.0 61.2 264.5 66.1 Z"/></symbol>
@@ -51,7 +151,7 @@
 </svg>
 <svg width="0" height="0" class="lt-sprite" aria-hidden="true"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6A4BE6"/><stop offset="1" stop-color="#CBBEFD"/></linearGradient></defs></svg>
 
-<div class="announce">Want the fixes built for you? TrooCRO builds and tests them on your store.<a href="https://troopod.io/troocro/contact.html">Book a demo</a></div>
+<div class="announce">Want the fixes built for you? TrooCRO builds and tests them on your store.<a href="#book-demo" data-book-demo data-cta="announce">Book a demo</a></div>
 
 <header class="site-header">
   <div class="wrap nav-bar">
@@ -83,7 +183,7 @@
             <a class="mega-link" href="https://troopod.io/case-studies" target="_blank" rel="noopener"><span class="ico"><svg><use href="#i-book"/></svg></span><span><b>Case studies</b><span>Real results from real brands</span></span></a>
             <a class="mega-link" href="./"><span class="ico"><svg><use href="#i-scan"/></svg></span><span><b>Site analysis</b><span>Your score in about 2 minutes</span></span></a>
             <a class="mega-link" href="https://troopod.io/blogs" target="_blank" rel="noopener"><span class="ico"><svg><use href="#i-pen"/></svg></span><span><b>Blog</b><span>Notes on growth and CRO</span></span></a>
-            <a class="mega-link" href="https://troopod.io/troocro/contact.html"><span class="ico"><svg><use href="#i-chat"/></svg></span><span><b>Talk to us</b><span>Book a demo with the team</span></span></a>
+            <a class="mega-link" href="#book-demo" data-book-demo data-cta="nav_menu"><span class="ico"><svg><use href="#i-chat"/></svg></span><span><b>Talk to us</b><span>Book a demo with the team</span></span></a>
           </div>
         </div>
       </div>
@@ -91,7 +191,7 @@
       <a class="nav-link" href="https://troopod.io/" target="_blank" rel="noopener">Troopod</a>
     </nav>
     <div class="nav-right">
-      <a class="btn btn-light btn-sm" href="https://troopod.io/troocro/contact.html">Book a demo</a>
+      <a class="btn btn-light btn-sm" href="#book-demo" data-book-demo data-cta="nav">Book a demo</a>
       <button class="nav-burger" aria-label="Open menu" data-open-sheet><span></span></button>
     </div>
   </div>
@@ -104,7 +204,7 @@
     <a class="nav-link" href="https://troopod.io/troocro/index.html#customers">Customers</a>
     <a class="nav-link" href="./">Site analysis</a>
     <a class="nav-link" href="https://troopod.io/" target="_blank" rel="noopener">Troopod</a>
-    <a class="btn btn-primary btn-sm nav-cta-in-pill" href="https://troopod.io/troocro/contact.html">Book a demo</a>
+    <a class="btn btn-primary btn-sm nav-cta-in-pill" href="#book-demo" data-book-demo data-cta="nav_pill">Book a demo</a>
   </nav>
 </div>
 
@@ -116,7 +216,7 @@
   <div class="ms-group"><h4>Platform</h4><a href="https://troopod.io/troocro/index.html#platform" data-close-sheet>Barrier-led CRO</a><a href="https://troopod.io/troocro/index.html#platform" data-close-sheet>Campaign landing pages</a><a href="https://troopod.io/troocro/index.html#platform" data-close-sheet>Ad-to-page personalisation</a><a href="https://troopod.io/troocro/index.html#platform" data-close-sheet>Speed, SEO &amp; AEO</a></div>
   <div class="ms-group"><h4>Resources</h4><a href="https://troopod.io/case-studies" target="_blank" rel="noopener">Case studies</a><a href="./">Site analysis</a><a href="https://troopod.io/blogs" target="_blank" rel="noopener">Blog</a></div>
   <div class="ms-group"><h4>Company</h4><a href="https://troopod.io/troocro/index.html#customers" data-close-sheet>Customers</a><a href="https://troopod.io/" target="_blank" rel="noopener">Troopod</a><a href="https://troopod.io/troocro/contact.html">Contact</a></div>
-  <div class="btn-row"><a class="btn btn-primary" href="./">Analyze your site</a><a class="btn btn-ghost" href="https://troopod.io/troocro/contact.html">Book a demo</a></div>
+  <div class="btn-row"><a class="btn btn-primary" href="./">Analyze your site</a><a class="btn btn-ghost" href="#book-demo" data-book-demo data-cta="mobile_menu">Book a demo</a></div>
 </div>
 
 <main id="top" class="lt-page">
@@ -135,8 +235,8 @@
       <div class="foot-col"><h4>Company</h4><a href="https://troopod.io/" target="_blank" rel="noopener">Troopod</a><a href="https://troopod.io/troocro/contact.html">Contact</a></div>
     </div>
     <div class="foot-bottom">
-      <span>© 2026 Troopod</span>
-      <span>TrooCRO Lite</span>
+      <span>© 2026 Pushstart Media Network Private Limited. All rights reserved.</span>
+      <span class="foot-legal"><a href="https://troopod.io/privacy">Privacy Policy</a><a href="https://troopod.io/terms">Terms of Service</a><a href="https://troopod.io/privacy" data-optout>Do not sell or share my personal information</a></span>
     </div>
   </div>
 </footer>
@@ -261,7 +361,7 @@ html{scroll-behavior:smooth}
         <a href="#platform" style="color:#CFCCD9;padding:10px 0">Platform</a>
         <a href="https://troopod.io/" style="color:#CFCCD9;padding:10px 0">Troopod</a>
       </nav>
-      <a href="https://troopod.io/troocro/contact.html" style="border:1px solid rgba(255,255,255,.22);color:#F4F3F8;font-weight:500;font-size:14px;padding:11px 18px;border-radius:12px">Book a demo</a>
+      <a href="#book-demo" data-book-demo data-cta="nav" style="border:1px solid rgba(255,255,255,.22);color:#F4F3F8;font-weight:500;font-size:14px;padding:11px 18px;border-radius:12px">Book a demo</a>
     </div>
 
     <div class="hero" style="min-height:max(620px,calc(100vh - 106px));display:flex;flex-direction:column">
@@ -279,7 +379,7 @@ html{scroll-behavior:smooth}
           </form>
 <p class="lp-err" data-lt-err role="alert" hidden></p>
           <div style="display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:#A09DAD">
-            <span>Paste a product page link. Takes about 3 minutes.</span><a href="https://troopod.io/troocro/contact.html">Or book a demo →</a>
+            <span>Paste a product page link. Takes about 3 minutes.</span><a href="#book-demo" data-book-demo data-cta="hero">Or book a demo →</a>
           </div>
         </div>
 
@@ -461,11 +561,11 @@ html{scroll-behavior:smooth}
           <button type="submit">Analyze your site</button>
         </form>
 <p class="lp-err" data-lt-err role="alert" hidden></p>
-        <a href="https://troopod.io/troocro/contact.html" style="font-size:15px">Or book a demo →</a>
+        <a href="#book-demo" data-book-demo data-cta="footer_cta" style="font-size:15px">Or book a demo →</a>
       </div>
     </div>
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:14px;color:#A09DAD">
-      <span>Barrier-led CRO for D2C brands. A Troopod company.</span><span>© 2026 Troopod</span>
+      <span>Barrier-led CRO for D2C brands. A Troopod company.</span><span>© 2026 Troopod</span><span style="display:flex;flex-wrap:wrap;gap:14px"><a href="https://troopod.io/privacy" style="color:#A09DAD">Privacy Policy</a><a href="https://troopod.io/terms" style="color:#A09DAD">Terms of Service</a><a href="https://troopod.io/privacy" data-optout style="color:#A09DAD">Do not sell or share my personal information</a></span>
     </div>
   </div>
 </div>
@@ -606,7 +706,7 @@ html{scroll-behavior:smooth}
         <img src="assets/logos/troopod-mark-favicon.svg" alt="" style="width:24px;height:21px">
         <span style="font-size:17px;font-weight:500">Troo<span style="color:#A68EFA">CRO</span></span>
       </div>
-      <a href="https://troopod.io/troocro/contact.html" style="border:1px solid rgba(255,255,255,.22);color:#F4F3F8;font-weight:500;font-size:14px;padding:11px 16px;border-radius:12px">Book a demo</a>
+      <a href="#book-demo" data-book-demo data-cta="nav" style="border:1px solid rgba(255,255,255,.22);color:#F4F3F8;font-weight:500;font-size:14px;padding:11px 16px;border-radius:12px">Book a demo</a>
     </div>
 
     <div class="hero">
@@ -622,7 +722,7 @@ html{scroll-behavior:smooth}
         </form>
 <p class="lp-err" data-lt-err role="alert" hidden></p>
         <div style="display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:#A09DAD">
-          <span>Paste a product page link. Takes about 3 minutes.</span><a href="https://troopod.io/troocro/contact.html">Or book a demo →</a>
+          <span>Paste a product page link. Takes about 3 minutes.</span><a href="#book-demo" data-book-demo data-cta="hero">Or book a demo →</a>
         </div>
         <div class="scan" aria-hidden="true">
           <div class="ring" style="width:220px;height:220px"></div>
@@ -794,11 +894,11 @@ html{scroll-behavior:smooth}
           <button type="submit">Analyze your site</button>
         </form>
 <p class="lp-err" data-lt-err role="alert" hidden></p>
-        <a href="https://troopod.io/troocro/contact.html" style="font-size:15px;padding:8px 0">Or book a demo →</a>
+        <a href="#book-demo" data-book-demo data-cta="footer_cta" style="font-size:15px;padding:8px 0">Or book a demo →</a>
       </div>
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:#A09DAD">
-      <span>Barrier-led CRO for D2C brands. A Troopod company.</span><span>© 2026 Troopod</span>
+      <span>Barrier-led CRO for D2C brands. A Troopod company.</span><span>© 2026 Troopod</span><span style="display:flex;flex-wrap:wrap;gap:14px"><a href="https://troopod.io/privacy" style="color:#A09DAD">Privacy Policy</a><a href="https://troopod.io/terms" style="color:#A09DAD">Terms of Service</a><a href="https://troopod.io/privacy" data-optout style="color:#A09DAD">Do not sell or share my personal information</a></span>
     </div>
   </div>
 </div>

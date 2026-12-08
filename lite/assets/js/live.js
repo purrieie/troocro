@@ -789,7 +789,7 @@
   function sendSub() {
     if (!PUSHSUB || !JOB) return;
     var sub = PUSHSUB.toJSON ? PUSHSUB.toJSON() : PUSHSUB;
-    post("notify", { job: JOB, sub: { endpoint: sub.endpoint, keys: sub.keys }, page_base: location.origin + location.pathname, hidden: !!doc.hidden });
+    post("notify", { job: JOB, sub: { endpoint: sub.endpoint, keys: sub.keys }, page_base: location.origin + location.pathname, hidden: !!doc.hidden, ua: navigator.userAgent + (navigator.brave ? " Brave" : "") });
   }
   /* fool-proof "report ready": ask once, on the tap that starts the audit, and subscribe every audit after that by itself */
   function autoNotify(ask) {
@@ -798,7 +798,7 @@
       var go = function () {
         NOTIFY = true;
         var nb = $("[data-eta-n]"); if (nb) { nb.textContent = "We will notify you"; nb.disabled = true; }
-        pushSub().then(function (s) { if (s) { PUSHSUB = s; sendSub(); } });
+        pushSub().then(function (s) { if (s) { PUSHSUB = s; sendSub(); } else { var nb2 = $("[data-eta-n]"); if (nb2) nb2.textContent = "We will notify you while this tab stays open"; } });
       };
       if (Notification.permission === "granted") return go();
       if (ask && Notification.permission === "default") {
@@ -809,7 +809,7 @@
   }
   function wantNotify(btn) {
     NOTIFY = true; btn.disabled = true; swReg();
-    var asked = false, said = function (ok) { btn.textContent = ok ? "We will notify you" : "We will flag this tab"; if (ok && !asked && (asked = true)) pushSub().then(function (s) { PUSHSUB = s; sendSub(); }); };
+    var asked = false, said = function (ok) { btn.textContent = ok ? "We will notify you" : "We will flag this tab"; if (ok && !asked && (asked = true)) pushSub().then(function (s) { PUSHSUB = s; if (s) sendSub(); else btn.textContent = "We will notify you while this tab stays open"; }); };
     try {
       /* iPhone Safari has no notifications outside a home-screen app: say what will happen instead */
       if (!win.Notification) { btn.textContent = "Keep this tab open, the report opens here"; return; }

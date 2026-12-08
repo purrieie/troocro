@@ -167,7 +167,7 @@
     body.run = RUN; body.answers = Object.assign({}, QA, answers());
     startP = post("start", body).then(function (j) {
       if (!j.ok) { startP = null; return j; }
-      JOB = j.job; store.set("job:" + JOB, { url: URL0, qa: QA, det: DET, run: RUN });
+      JOB = j.job; store.set("job:" + JOB, { url: URL0, qa: QA, det: DET, run: RUN }); sendSub();
       dl("speed_audit_start", { store: hostOf(URL0), audit_type: "cro_lite", page: "troocro_report" });
       history.replaceState(null, "", location.pathname + "?a=" + encodeURIComponent(JOB));
       return j;
@@ -775,12 +775,30 @@
     return Promise.resolve(null);
   }
   var notified = false;
+  /* web push: the server sends "report ready" itself, so it arrives even after the phone froze this tab or Chrome was closed */
+  var PUSHSUB = null;
+  function u8(k) { var b = atob(k.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((k.length + 3) % 4)), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+  function pushSub() {
+    try { if (!("PushManager" in win) || !navigator.serviceWorker) return Promise.resolve(null); } catch (e) { return Promise.resolve(null); }
+    return Promise.all([swReg(), post("vapid", {})]).then(function (a) {
+      var reg = a[0], v = a[1]; if (!reg || !reg.pushManager || !v || !v.key) return null;
+      return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(v.key) }); });
+    }).catch(function () { return null; });
+  }
+  function sendSub() {
+    if (!PUSHSUB || !JOB) return;
+    var sub = PUSHSUB.toJSON ? PUSHSUB.toJSON() : PUSHSUB;
+    post("notify", { job: JOB, sub: { endpoint: sub.endpoint, keys: sub.keys }, page_base: location.origin + location.pathname, hidden: !!doc.hidden });
+  }
   function wantNotify(btn) {
     NOTIFY = true; btn.disabled = true; swReg();
-    var said = function (ok) { btn.textContent = ok ? "We will notify you" : "We will flag this tab"; };
+    var asked = false, said = function (ok) { btn.textContent = ok ? "We will notify you" : "We will flag this tab"; if (ok && !asked && (asked = true)) pushSub().then(function (s) { PUSHSUB = s; sendSub(); }); };
     try {
-      if (win.Notification && Notification.permission === "granted") return said(true);
-      if (win.Notification && Notification.permission !== "denied") { btn.textContent = "Allow notifications…"; var r = Notification.requestPermission(function (p) { said(p === "granted"); }); if (r && r.then) r.then(function (p) { said(p === "granted"); }); return; }
+      /* iPhone Safari has no notifications outside a home-screen app: say what will happen instead */
+      if (!win.Notification) { btn.textContent = "Keep this tab open, the report opens here"; return; }
+      if (Notification.permission === "denied") { btn.textContent = "Notifications are blocked in this browser"; return; }
+      if (Notification.permission === "granted") return said(true);
+      btn.textContent = "Allow notifications…"; var r = Notification.requestPermission(function (p) { said(p === "granted"); }); if (r && r.then) r.then(function (p) { said(p === "granted"); }); return;
     } catch (e) {}
     said(false);
   }
@@ -791,7 +809,7 @@
     var title = "Your TrooCRO report is ready", opts = { body: (hostOf(URL0) || "Your page") + ": open it to see what to fix first.", tag: "troocro-" + (JOB || ""), data: { url: location.href } };
     var plain = function () { try { var n = new Notification(title, opts); n.onclick = function () { win.focus(); n.close(); }; } catch (e) {} };
     try {
-      if (win.Notification && Notification.permission === "granted") {
+      if (!PUSHSUB && win.Notification && Notification.permission === "granted") {
         swReg().then(function (reg) { if (reg && reg.showNotification) reg.showNotification(title, opts).catch(plain); else plain(); });
       }
     } catch (e) {}
@@ -872,7 +890,7 @@
     var misses = 0;
     var tick = function () {
       if (!JOB) return (timer = later(tick, 1500));
-      post("job", { job: JOB, answers: answers(), key: unlockKey(JOB) || undefined, page_base: location.origin + location.pathname, shot: !SHOT && shotAsk < 4 && SH && SH.st.reader ? 1 : 0 }).then(function (j) {
+      post("job", { job: JOB, hidden: !!doc.hidden, answers: answers(), key: unlockKey(JOB) || undefined, page_base: location.origin + location.pathname, shot: !SHOT && shotAsk < 4 && SH && SH.st.reader ? 1 : 0 }).then(function (j) {
         if (j && j.shot && /^data:image\//.test(j.shot)) SHOT = j.shot; else if (j && j.page && SH && SH.st.reader) shotAsk++;
         if (!j.ok) {
           if (j.missing || ++misses > 5) return failed(j.reason || "That audit was not found. Run the page again.");
@@ -882,6 +900,7 @@
         if (j.step === "failed") return failed(j.reason || "The audit could not finish. Please try again.");
         if (j.step === "done" && j.report) {
           REPORT = j.report;
+          if (PUSHSUB && !doc.hidden) post("seen", { job: JOB });
           if (quiet || !$("[data-ag-log]")) { stopScan(); return show("cro"); } /* a reopened link or new numbers: straight to the report */
           target(j); /* the scan screen plays out its last steps, then opens the report */
           if (doc.hidden || (doc.hasFocus && !doc.hasFocus())) { /* nobody is watching: tell them now, and skip the animation */

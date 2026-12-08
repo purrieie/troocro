@@ -269,7 +269,7 @@
 
   /* ---------------- after the questions: follow the audit, then the report ---------------- */
   function finish() {
-    readComps();
+    readComps(); autoNotify(true);
     if (JOB) store.set("job:" + JOB, { url: URL0, qa: QA, det: DET });
     if (mode === "edit" && JOB) return follow(true);
     startAudit().then(function (j) { if (j && j.ok === false) return failed(j.reason || "Could not start the audit."); follow(); });
@@ -738,7 +738,7 @@
     tickT = setInterval(function () { var e = $("[data-s-time]"); if (!e) return clearInterval(tickT); e.textContent = fmt((Date.now() - t0) / 1000) + " elapsed"; eta(); }, 500);
     var nb = $("[data-eta-n]"); if (nb) nb.addEventListener("click", function () { wantNotify(nb); });
     setTimeout(focusPhone, 600);
-    if (NOTIFY && nb) { nb.textContent = "We will let you know"; nb.disabled = true; }
+    if (NOTIFY && nb) { nb.textContent = "We will notify you"; nb.disabled = true; }
     logLine(AGI.reader, "Started reading your page", "", true);
     clearInterval(showT); showT = setInterval(step, 500);
     clearInterval(curT); CAM = { q: Promise.resolve(), at: {} };
@@ -790,6 +790,22 @@
     if (!PUSHSUB || !JOB) return;
     var sub = PUSHSUB.toJSON ? PUSHSUB.toJSON() : PUSHSUB;
     post("notify", { job: JOB, sub: { endpoint: sub.endpoint, keys: sub.keys }, page_base: location.origin + location.pathname, hidden: !!doc.hidden });
+  }
+  /* fool-proof "report ready": ask once, on the tap that starts the audit, and subscribe every audit after that by itself */
+  function autoNotify(ask) {
+    try {
+      if (!win.Notification || !("PushManager" in win)) return;
+      var go = function () {
+        NOTIFY = true;
+        var nb = $("[data-eta-n]"); if (nb) { nb.textContent = "We will notify you"; nb.disabled = true; }
+        pushSub().then(function (s) { if (s) { PUSHSUB = s; sendSub(); } });
+      };
+      if (Notification.permission === "granted") return go();
+      if (ask && Notification.permission === "default") {
+        var done = false, then = function (p) { if (!done && p === "granted") { done = true; go(); } };
+        var r = Notification.requestPermission(then); if (r && r.then) r.then(then);
+      }
+    } catch (e) {}
   }
   function wantNotify(btn) {
     NOTIFY = true; btn.disabled = true; swReg();
@@ -987,6 +1003,6 @@
     var saved = store.get("job:" + JOB) || {};
     URL0 = saved.url || ""; if (saved.qa) QA = saved.qa; if (saved.det) DET = saved.det; RUN = saved.run || "";
     VIEWP = URL0 ? fetchView(URL0) : null;
-    scan(); follow(true);
+    scan(); follow(true); autoNotify(false);
   } else { doc.body.setAttribute("data-an-view", "start"); bindStart(); }
 })();

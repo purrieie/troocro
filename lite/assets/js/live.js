@@ -74,7 +74,7 @@
   var QA = { buyers: [], competitors: ["", ""] }, qi = 0, advT = 0, mode = "new";
   var cur = function (q) { return QA[q.id] !== undefined ? QA[q.id] : DET[q.id] || DEF[q.id]; };
   var catNow = function () { return cur(Q("category")) || "Other"; };
-  var answers = function () { return { category: catNow(), revenue: QA.revenue || "", visitors: "", aovBand: cur(Q("aovBand")) || "" }; };
+  var answers = function () { return { category: catNow(), revenue: QA.revenue || "", revCur: QA.revCur || CURR, visitors: "", aovBand: cur(Q("aovBand")) || "" }; };
 
   /* ---------------- start: the landing page (desktop and phone designs, each in its own shadow root) ---------------- */
   function roots() { return $$("[data-lp]").map(function (h) { return h.shadowRoot; }).filter(Boolean); }
@@ -212,7 +212,7 @@
       if (v === "unsure") sl = []; else { var ix = sl.indexOf(v); if (ix >= 0) sl.splice(ix, 1); else { sl.push(v); if (sl.length > q.multi) sl.shift(); } }
       QA.buyers = sl; renderQ(qi); return;
     }
-    QA[q.id] = v; renderQ(qi);
+    QA[q.id] = v; if (q.id === "revenue") QA.revCur = CURR; /* the currency the revenue answer was given in */ renderQ(qi);
     if (q.id === "category") loadPersonas();
     clearTimeout(advT); advT = setTimeout(next, 420);
   }

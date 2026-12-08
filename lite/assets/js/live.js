@@ -737,6 +737,7 @@
     clearInterval(tickT);
     tickT = setInterval(function () { var e = $("[data-s-time]"); if (!e) return clearInterval(tickT); e.textContent = fmt((Date.now() - t0) / 1000) + " elapsed"; eta(); }, 500);
     var nb = $("[data-eta-n]"); if (nb) nb.addEventListener("click", function () { wantNotify(nb); });
+    setTimeout(focusPhone, 600);
     if (NOTIFY && nb) { nb.textContent = "We will let you know"; nb.disabled = true; }
     logLine(AGI.reader, "Started reading your page", "", true);
     clearInterval(showT); showT = setInterval(step, 500);
@@ -879,6 +880,14 @@
     li.innerHTML = '<span class="tm">' + fmt((Date.now() - t0) / 1000) + '</span><span class="bd">' + (info ? "Info" : "Done") + '</span><span class="tx"><b>' + esc(text) + "</b>" + (extra ? "<em>" + esc(extra) + "</em>" : "") + '</span><span class="who">' + esc(a.name) + "</span>";
     list.insertBefore(li, list.firstChild);
   }
+  /* on a phone, the scan screen keeps the on-screen phone in view: when the scan starts and every time the shopper comes back to the tab */
+  function focusPhone() {
+    if (doc.body.getAttribute("data-an-view") !== "scan" || win.innerWidth > 900) return;
+    var cv = $(".ag-canvas"); if (!cv || !cv.getBoundingClientRect) return;
+    var r = cv.getBoundingClientRect(), y = r.top + win.scrollY - Math.max(56, (win.innerHeight - r.height) / 2);
+    try { win.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } catch (e) { win.scrollTo(0, Math.max(0, y)); }
+  }
+  doc.addEventListener("visibilitychange", function () { if (!doc.hidden) setTimeout(focusPhone, 150); });
   function stopScan() { cancel(timer); clearInterval(tickT); clearInterval(showT); clearInterval(curT); }
   function failed(reason) {
     stopScan(); history.replaceState(null, "", location.pathname);
